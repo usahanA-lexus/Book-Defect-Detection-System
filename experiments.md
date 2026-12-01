@@ -56,4 +56,4 @@ Both YOLOv8n runs used 100 approved training photos and 30 approved validation p
 | A1 at 640 px | 7.67% | 2.3312% | 4 / 7 / 94 | 6.06 min | 2.32 GiB |
 | A2 at 960 px | 4.27% | 2.3326% | 2 / 5 / 96 | 6.74 min | 5.11 GiB |
 
-The validation mAP@50–95 rule selected A2 by 0.0014 percentage points. Neither run found any of the seven validation boxes under 16 px at confidence 0.25. Only A2 was evaluated on the 30 held-out test photos after selection. It scored 1.88% mAP@50 and 0.54% mAP@50–95, with 0 correct detections and 18 false positives at confidence 0.25. [Shared results and confusion matrix](reports/curated-a1-a2/README.md) · [Per-class test results](reports/curated-a1-a2/heldout-per-class.csv)
+The validation mAP@50–95 rule selected A2 by 0.0014 percentage points. Neither run found any of the seven validation boxes under 16 px at confidence 0.25. Only A2 was evaluated on the 30 held-out test photos after selection. It scored 1.88% mAP@50 and 0.54% mAP@50–95, with 0 correct detections and 18 false positives at confidence 0.25. [Shared results](reports/curated-a1-a2/README.md) · [Per-class test results](reports/curated-a1-a2/heldout-per-class.csv)
