@@ -14,11 +14,10 @@ import numpy as np
 
 from src.annotation_review import loadJson, saveJson, verifyFrozen
 from src.book_region import boxPolygon, openPhoto, predictBoxes
-from src.compare_book_regions import matchPredictions, metrics
 from src.dataset_format import DatasetError, sha256File
 from src.dataset_inspection import labelFor, parseBox
 from src.dataset_utils import projectRoot
-from src.evaluate import evalData, evaluate, reportPath
+from src.evaluate import evalData, evaluate, matchPredictions, metrics, reportPath
 from src.train import pickDevice
 
 

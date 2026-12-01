@@ -14,10 +14,10 @@ import numpy as np
 
 from src.annotation_review import classes, loadJson, saveJson
 from src.book_region import acceptsPrediction, boxPolygon, fullFrameBoundary, openPhoto, overlapArea, predictBoxes, selectCorners
-from src.compare_book_regions import matchPredictions, metrics
 from src.dataset_format import resolveInside, sha256File
 from src.dataset_utils import projectRoot
 from src.detect_book_defects import defaultWeights, drawDetections, savePreview
+from src.evaluate import matchPredictions, metrics
 from src.train import pickDevice
 
 

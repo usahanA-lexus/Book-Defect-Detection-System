@@ -1,6 +1,8 @@
 """Score a trained book defect detector on a YOLO validation or test split."""
 
 # Functions in this file
+# - matchPredictions()
+# - metrics()
 # - evalData()
 # - writeCsv()
 # - reportPath()
@@ -14,6 +16,9 @@ import os
 from pathlib import Path
 import sys
 
+import cv2
+
+from src.book_region import overlapArea
 from src.dataset_format import Dataset, DatasetError, loadDataset, readYaml, sha256File, writeJson
 from src.dataset_inspection import labelFor, parseBox, splitFiles
 from src.dataset_utils import projectRoot
@@ -24,6 +29,36 @@ metricNames = ("precision", "recall", "map50", "map50_95")
 # Keep weak predictions so YOLO can build the full precision-recall curve.
 defaultConfidence = 0.001
 nmsIou = 0.7
+
+
+# Match same-class boxes once, in confidence order, in original image coordinates.
+def matchPredictions(predictions, truth):
+    correct = set()
+    remaining = set(range(len(truth)))
+    for i, pred in enumerate(predictions):
+        poly = pred["original"]
+        area = cv2.contourArea(poly)
+        best = None
+        bestIou = 0.5
+        for j in sorted(remaining):
+            cid, target = truth[j]
+            if cid != pred["class"]:
+                continue
+            common = overlapArea(poly, target)
+            union = area + cv2.contourArea(target) - common
+            iou = common / union if union > 0 else 0
+            if iou >= bestIou:
+                best, bestIou = j, iou
+        if best is not None:
+            correct.add(i)
+            remaining.remove(best)
+    return correct, remaining
+
+
+# Turn matched-box counts into the rates at one fixed confidence threshold.
+def metrics(counts):
+    tp, fp, fn = (counts[key] for key in ("tp", "fp", "fn"))
+    return {**counts, "precision": tp / (tp + fp) if tp + fp else None, "recall": tp / (tp + fn) if tp + fn else None}
 
 
 # Check the chosen split and count its labeled boxes before scoring.
