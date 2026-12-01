@@ -135,6 +135,18 @@ The script prints a folder under `outputs/reports`. Open these files to read the
 
 For another run, use `--weights` to point to that run’s `best.pt`. To score validation images, pass `--split val`. For a fair comparison, use the same dataset, split, and image size for both checkpoints and give each one its own `--output-dir`.
 
+## Expand training with external data
+
+Keep `baseline_curated_v1` as the reference dataset. With the audited WXQ v3 and UsedBook v1 exports extracted under `datasets/raw/roboflow-external-audit/`, run the automated expansion and validation comparison:
+
+```powershell
+.\.venv\Scripts\python.exe -m src.expand_dataset
+```
+
+Add `--prepare-only` to build and audit the new dataset without training. The audit lists each exclusion. The experiment uses the original 30 validation photos and saves results under `outputs/reports/expanded-v1`.
+
+Add `--five-class` to run the separate taxonomy experiment on the same expanded training photos. It scores both models on the mapped validation labels and saves the comparison under `outputs/reports/expanded-five-v1`.
+
 ## Review the smaller curated dataset
 
 The curated queue keeps 100 training, 30 validation, and 30 test source photos in their original splits. It carries forward approved labels as supported by the quality checks. See the [curation report](outputs/reports/curated-review-v1/report.md) for the class counts and review flags.
@@ -150,8 +162,7 @@ Validation and test open with boxes hidden so you can inspect the photo first. R
 After all curated photos are approved, freeze and verify the curated version. `data.yaml` includes train and validation. `evaluation.yaml` also points to the separate, hashed test folder.
 
 ```powershell
-.\.venv\Scripts\python.exe -m src.annotation_review freeze --review-dir outputs/reports/curated-review-v1 --output datasets/processed/baseline_curated_v1
-.\.venv\Scripts\python.exe -m src.annotation_review verify --output datasets/processed/baseline_curated_v1
+.\.venv\Scripts\python.exe -m src.curate_dataset freeze
 ```
 
 Use the [curated experiment settings](outputs/reports/curated-review-v1/report.md) for the next A1/A2 comparison after approval.
@@ -198,7 +209,7 @@ To try the filter with A2, add `--weights models/baseline/curated-a2-960/baselin
 After the independent validation reviews are approved, score both settings from the same full-frame predictions at 0.001 and 0.25. The command saves each confirmed or skipped corner decision so it can resume. Its results include any lost matches for chips, creases, and tears along the book edge.
 
 ```powershell
-.\.venv\Scripts\python.exe -m src.evaluate_book_filter --select-boundaries --output-dir outputs/reports/book-filter-validation
+.\.venv\Scripts\python.exe -m src.detect_book_defects evaluate --select-boundaries --output-dir outputs/reports/book-filter-validation
 ```
 
 ## Try a separate crop experiment

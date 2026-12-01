@@ -3,7 +3,7 @@
 
 # Functions in this file
 # - countDetections(), score(), trainingRuns(), chooseModel(), percent()
-# - writeComparison(), compare(), main()
+# - writeComparison(), compare(), taxonomyMatches(), scoreTaxonomy(), drawTaxonomyExamples(), main()
 
 import argparse
 from collections import Counter
@@ -253,6 +253,189 @@ def compare(dataset, runPaths, report, device):
                                           "alternate_inference": crossSize, "final_test": test})
     writeComparison(report, runs, validation, selected, test, crossSize)
     print(f"Selected {selected} on validation. Comparison: {report / 'report.md'}")
+
+
+
+# Greedily match confidence-sorted detections to the best remaining label.
+def taxonomyMatches(overlap, predicted, actual, iou, classAware=True):
+    available = np.ones(len(actual), dtype=bool)
+    matches = {}
+    for index, label in enumerate(predicted):
+        valid = available & (label == actual) if classAware else available
+        candidates = np.flatnonzero(valid & (overlap[:, index] >= iou))
+        if candidates.size:
+            chosen = int(candidates[np.argmax(overlap[candidates, index])])
+            matches[index] = chosen
+            available[chosen] = False
+    return matches
+
+
+# Apply identical five-class suppression and score one checkpoint on the mapped validation labels.
+def scoreTaxonomy(datasetPath, weights, sourceNames, mapping, names, device, output):
+    import torch
+    from torchvision.ops import batched_nms
+    from ultralytics import YOLO
+    from ultralytics.utils.metrics import ConfusionMatrix, ap_per_class, box_iou
+
+    output.mkdir(parents=True, exist_ok=True)
+    os.environ.setdefault("YOLO_CONFIG_DIR", str(output.parent / ".ultralytics"))
+    model = YOLO(str(weights))
+    if model.task != "detect" or model.names != dict(enumerate(sourceNames)) or len(mapping) != len(sourceNames):
+        raise DatasetError(f"Unexpected detection classes in {weights}.")
+    deviceId = pickDevice(device)
+    dataset, images, _ = evalData(datasetPath, "val")
+    if tuple(dataset.names.values()) != names:
+        raise DatasetError("Validation class IDs do not match the remapped predictions.")
+    confusion = ConfusionMatrix(names=dict(enumerate(names)), task="detect")
+    thresholdsIou = np.linspace(0.50, 0.95, 10)
+    totals = {str(c): Counter(tp=0, fp=0, fn=0, localized=0, localized_at_30=0, wrong_class=0,
+                              physical_targets=0, physical_correct=0, physical_localized=0) for c in thresholds}
+    annotationId = names.index("annotations")
+    bySize = {str(c): {label: Counter(total=0, correct=0, localized=0) for label in sizeLabels} for c in thresholds}
+    records = []
+    classStats = []
+    locationStats = []
+    suppression = Counter(native=0, after_remap_nms=0, evaluated=0)
+    for path in images:
+        image = openPhoto(path)
+        h, w = image.shape[:2]
+        rows = labelFor(path, dataset.yamlPath.parent).read_text(encoding="utf-8").splitlines()
+        targets = [parseBox(row, dataset.names) for row in rows if row.strip()]
+        rectangles = np.asarray([box.xyxy for box in targets], dtype=np.float32).reshape(-1, 4) * [w, h, w, h]
+        gt = np.array([box.classId for box in targets], dtype=int)
+        shortSide = np.minimum(rectangles[:, 2] - rectangles[:, 0], rectangles[:, 3] - rectangles[:, 1]) * 640 / max(w, h)
+        bins = np.digitize(shortSide, (8, 16, 32))
+
+        result = model.predict(image, imgsz=640, conf=0.001, iou=0.70, max_det=3000, rect=False,
+                               device=deviceId, verbose=False)[0]
+        xy = result.boxes.xyxy.cpu()
+        conf = result.boxes.conf.cpu()
+        remapped = torch.as_tensor(mapping)[result.boxes.cls.cpu().long()]
+        surviving = batched_nms(xy, conf, remapped, 0.70)
+        ranked = surviving[:300]
+        suppression.update(native=len(xy), after_remap_nms=len(surviving), evaluated=len(ranked))
+        # Run an additional localization-only AP pass after suppressing across all damage classes.
+        agnosticRanked = batched_nms(xy, conf, torch.zeros_like(remapped), 0.70)[:300]
+        gtBoxes = torch.tensor(rectangles, dtype=torch.float32)
+        overlap = box_iou(gtBoxes, xy[ranked]).numpy()
+        pred = remapped[ranked].numpy()
+        confidence = conf[ranked].numpy()
+        byIou = np.zeros((len(pred), len(thresholdsIou)), dtype=bool)
+        agnosticPred = np.zeros(len(agnosticRanked), dtype=int)
+        agnosticGt = np.zeros(len(gt), dtype=int)
+        agnosticOverlap = box_iou(gtBoxes, xy[agnosticRanked]).numpy()
+        byAgnosticIou = np.zeros((len(agnosticPred), len(thresholdsIou)), dtype=bool)
+        for j, iou in enumerate(thresholdsIou):
+            typed = taxonomyMatches(overlap, pred, gt, iou)
+            loc = taxonomyMatches(agnosticOverlap, agnosticPred, agnosticGt, iou, classAware=False)
+            byIou[list(typed), j] = True
+            byAgnosticIou[list(loc), j] = True
+        classStats.append((byIou, confidence, pred, gt))
+        locationStats.append((byAgnosticIou, conf[agnosticRanked].numpy(), agnosticPred, agnosticGt))
+        frame = {"image": path.name, "cutoffs": {}}
+        for cutoff in thresholds:
+            key = str(cutoff)
+            active = np.flatnonzero(confidence >= cutoff)
+            activePred = pred[active]
+            cutOverlap = overlap[:, active]
+            typed = taxonomyMatches(cutOverlap, activePred, gt, 0.50)
+            located = taxonomyMatches(cutOverlap, activePred, gt, 0.50, classAware=False)
+            loose = taxonomyMatches(cutOverlap, activePred, gt, 0.30, classAware=False)
+            wrong = sum(int(activePred[i] != gt[j]) for i, j in located.items())
+            counts = Counter(tp=len(typed), fp=len(activePred) - len(typed), fn=len(gt) - len(typed),
+                             localized=len(located), localized_at_30=len(loose), wrong_class=wrong,
+                             physical_targets=int(np.count_nonzero(gt != annotationId)),
+                             physical_correct=sum(int(gt[j] != annotationId) for j in typed.values()),
+                             physical_localized=sum(int(gt[j] != annotationId) for j in located.values()))
+            totals[key].update(counts)
+            frame["cutoffs"][key] = dict(counts)
+            matchedTargets = set(typed.values())
+            locatedTargets = set(located.values())
+            for i, b in enumerate(bins):
+                bySize[key][sizeLabels[b]].update(total=1, correct=int(i in matchedTargets),
+                                                   localized=int(i in locatedTargets))
+            if cutoff == 0.25:
+                for i, j in located.items():
+                    confusion.matrix[activePred[i], gt[j]] += 1
+                for i in set(range(len(activePred))) - set(located):
+                    confusion.matrix[activePred[i], len(names)] += 1
+                for j in set(range(len(gt))) - locatedTargets:
+                    confusion.matrix[len(names), gt[j]] += 1
+                indices = ranked[active.tolist()]
+                frame["targets"] = [{"class": int(cid), "xyxy": box.tolist()} for cid, box in zip(gt, rectangles)]
+                frame["predictions"] = [{"class": int(cid), "xyxy": box, "score": float(prob)}
+                                        for cid, box, prob in zip(activePred, xy[indices].tolist(), confidence[active])]
+        records.append(frame)
+    confusion.plot(normalize=False, save_dir=output)
+    confusion.plot(normalize=True, save_dir=output)
+    _, _, precision, recall, _, ap, ids, *_ = ap_per_class(
+        *(np.concatenate(group) for group in zip(*classStats)), names=dict(enumerate(names)), plot=True, save_dir=output,
+    )
+    _, _, _, _, _, locAp, *_ = ap_per_class(*(np.concatenate(group) for group in zip(*locationStats)))
+    summaries = {}
+    for key, counts in totals.items():
+        targets = counts["tp"] + counts["fn"]
+        physical = counts["physical_targets"]
+        summaries[key] = {**metrics(counts), "fp_per_image": counts["fp"] / len(images),
+                          "localization_recall": counts["localized"] / targets,
+                          "localization_recall_at_30": counts["localized_at_30"] / targets,
+                          "physical_localization_recall": counts["physical_localized"] / physical if physical else None}
+    summary = {"weights_sha256": sha256File(weights), "dataset_yaml_sha256": sha256File(datasetPath),
+               "images": len(images), "ground_truth_boxes": int(sum(len(args[3]) for args in classStats)),
+               "overall": {"map50": float(ap[:, 0].mean()), "map50_95": float(ap.mean()), "precision": float(precision.mean()),
+                           "recall": float(recall.mean()), "one_class_ap50": float(locAp[:, 0].mean())},
+               "per_class": {names[int(cid)]: {"map50": float(ap[i, 0]), "map50_95": float(ap[i].mean()),
+                                               "precision": float(precision[i]), "recall": float(recall[i])}
+                             for i, cid in enumerate(ids)},
+               "thresholds": summaries, "size_bins": bySize, "suppression_counts": dict(suppression), "frames": records}
+    saveJson(output / "evaluation.json", summary)
+    return summary
+
+
+# Show ground truth and both predictions on the same full-size validation photographs.
+def drawTaxonomyExamples(datasetPath, old, new, names, output):
+    from PIL import Image, ImageDraw, ImageFont
+
+    _, photos, _ = evalData(datasetPath, "val")
+    paths = {p.name: p for p in photos}
+    comparable = list(zip(old["frames"], new["frames"]))
+    # Include focused examples and a missed-defect example.
+    selected = []
+    for best in (lambda pair: pair[0]["cutoffs"]["0.25"]["tp"], lambda pair: pair[1]["cutoffs"]["0.25"]["tp"],
+                 lambda pair: sum(p["cutoffs"]["0.25"]["fn"] for p in pair)):
+        _, pair = max(((best(p), p) for p in comparable if p not in selected), key=lambda item: item[0])
+        selected.append(pair)
+
+    panelW, panelH = 410, 270
+    canvas = Image.new("RGB", (panelW * 3, 32 + len(selected) * (panelH + 40)), "#f0f4f8")
+    draw = ImageDraw.Draw(canvas)
+    title = ImageFont.load_default(size=17)
+    detail = ImageFont.load_default(size=13)
+    for i, name in enumerate(("Ground truth", "Eight-class predictions remapped", "Five-class predictions")):
+        draw.text((panelW * i + 12, 6), name, font=title, fill="#162d42")
+    palette = ("#f888f0", "#82ffbf", "#77def9", "#ffee86", "#ffae80")
+    for row, (before, after) in enumerate(selected):
+        with Image.open(paths[before["image"]]) as original:
+            width, height = original.size
+            preview = original.convert("RGB")
+        preview.thumbnail((panelW - 16, panelH), Image.Resampling.LANCZOS)
+        scaleX, scaleY = preview.width / width, preview.height / height
+        y = 34 + row * (panelH + 40)
+        draw.text((12, y), before["image"], font=detail, fill="#162d42")
+        for col, regions in enumerate((before["targets"], before["predictions"], after["predictions"])):
+            x = col * panelW + 8
+            canvas.paste(preview, (x, y + 20))
+            for r in regions:
+                left, top, right, bottom = r["xyxy"]
+                bounds = (x + left * scaleX, y + 20 + top * scaleY, x + right * scaleX, y + 20 + bottom * scaleY)
+                color = palette[r["class"]]
+                draw.rectangle(bounds, outline=color, width=2)
+                label = names[r["class"]]
+                if "score" in r:
+                    label += f" {r['score']:.2f}"
+                draw.text((bounds[0], max(y + 20, bounds[1] - 13)), label, fill=color, font=detail,
+                          stroke_width=2, stroke_fill="black")
+    canvas.save(output, quality=92)
 
 
 # Read the two training output folders and the frozen curated dataset.
