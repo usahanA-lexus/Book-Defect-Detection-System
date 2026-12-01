@@ -16,6 +16,7 @@ import random
 import shutil
 import sys
 from tempfile import TemporaryDirectory
+from time import perf_counter
 
 from src.dataset_format import Dataset, DatasetError, loadDataset, readYaml, sha256File, writeJson
 from src.dataset_inspection import labelFor, parseBox, splitFiles
@@ -124,6 +125,7 @@ def trainModel(args: argparse.Namespace) -> Path:
     os.environ.setdefault("YOLO_CONFIG_DIR", str(output / ".ultralytics"))
 
     from ultralytics import YOLO
+    import torch
 
     epochs = 1 if args.smoke else args.epochs
     batch = min(args.batch, 4) if args.smoke else args.batch
@@ -150,6 +152,11 @@ def trainModel(args: argparse.Namespace) -> Path:
     }
     selections = {}
     model = YOLO(str(weights))
+    isCuda = isinstance(device, int)
+    if isCuda:
+        torch.cuda.init()
+        torch.cuda.reset_peak_memory_stats(device)
+    started = perf_counter()
     # Put smoke-test labels and caches in a temporary folder.
     scratch = TemporaryDirectory(prefix=".smoke-input-", dir=output) if args.smoke else nullcontext()
     with scratch as tempDir:
@@ -164,6 +171,13 @@ def trainModel(args: argparse.Namespace) -> Path:
             plots=True,
             **params,
         )
+    elapsed = perf_counter() - started
+    memory = {
+        "device": torch.cuda.get_device_name(device) if isCuda else "CPU",
+        "elapsed_seconds": elapsed,
+        "peak_allocated_bytes": torch.cuda.max_memory_allocated(device) if isCuda else None,
+        "peak_reserved_bytes": torch.cuda.max_memory_reserved(device) if isCuda else None,
+    }
     trainer = model.trainer
     if trainer is None or trainer.save_dir is None:
         raise DatasetError("Training did not report an output directory.")
@@ -182,6 +196,7 @@ def trainModel(args: argparse.Namespace) -> Path:
         "weights": reference(weights, projectRoot),
         "weights_sha256": sha256File(weights),
         "training": params,
+        "resources": memory,
         "images_per_split": {split: len(selections.get(split, images)) for split, images in splits.items()},
         "sample_paths": selections,
     })

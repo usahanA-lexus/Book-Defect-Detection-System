@@ -35,3 +35,25 @@ Both runs started from the same pretrained weights and used the same training se
 | Held-out test | [Reviewed](outputs/reports/review-comparison/reviewed-test/evaluation.json) | 31.14% | 2.57% | 2.16% | 0.71% |
 
 Validation mAP@50 increased by 0.81 percentage points. On the held-out test, mAP@50 fell by 0.50 points and recall fell by 1.47 points. The original checkpoint remains the stronger baseline by held-out mAP and recall. These results describe one seed and this 12-pair review. [Reviewed training curves](models/baseline/reviewed/baseline/results.png) · [Review record](datasets/processed/baseline_review_draft/review.json)
+
+## Confidence cutoff comparison
+
+The original Model A checkpoint was evaluated on the same 92 test images with 277 labeled defects. Only the minimum confidence changed. These are per-box counts using a 0.50 overlap threshold.
+
+| Confidence cutoff | Correct detections | False detections | Missed defects |
+| --- | ---: | ---: | ---: |
+| 0.001 | 39 | 9,187 | 238 |
+| 0.25 | 6 | 38 | 271 |
+
+The 0.25 cutoff removed 9,149 false detections and 33 correct detections. [Default report](outputs/reports/baseline-test/evaluation.json) · [0.25 report](outputs/reports/confidence-comparison/model-a-025/evaluation.json)
+
+## Curated 640 and 960 px comparison
+
+Both YOLOv8n runs used 100 approved training photos and 30 approved validation photos from `baseline_curated_v1`. The matched settings were 50 epochs, batch 8, seed 42, and the same pretrained checkpoint on the RTX 3080. [Dataset audit](reports/curated-a1-a2/dataset-audit.json)
+
+| Run | Validation mAP@50 | Validation mAP@50–95 | Correct / false / missed at 0.25 | Training time | Peak GPU reserved |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| A1 at 640 px | 7.67% | 2.3312% | 4 / 7 / 94 | 6.06 min | 2.32 GiB |
+| A2 at 960 px | 4.27% | 2.3326% | 2 / 5 / 96 | 6.74 min | 5.11 GiB |
+
+The validation mAP@50–95 rule selected A2 by 0.0014 percentage points. Neither run found any of the seven validation boxes under 16 px at confidence 0.25. Only A2 was evaluated on the 30 held-out test photos after selection. It scored 1.88% mAP@50 and 0.54% mAP@50–95, with 0 correct detections and 18 false positives at confidence 0.25. [Shared results and confusion matrix](reports/curated-a1-a2/README.md) · [Per-class test results](reports/curated-a1-a2/heldout-per-class.csv)

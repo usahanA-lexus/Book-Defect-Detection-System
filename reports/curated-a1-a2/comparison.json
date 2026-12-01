@@ -1,0 +1,1023 @@
+{
+  "runs": {
+    "A1": {
+      "mode": "baseline",
+      "dataset": "datasets/processed/baseline_curated_v1/data.yaml",
+      "dataset_yaml_sha256": "4cce2b0afa94e041294966855b5cbeb18f595fe98ea8fd3148691b3a3b0aa37d",
+      "weights": "models/baseline/pretrained/yolov8n.pt",
+      "weights_sha256": "f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36",
+      "training": {
+        "epochs": 50,
+        "imgsz": 640,
+        "batch": 8,
+        "device": 0,
+        "seed": 42,
+        "workers": 0,
+        "amp": false,
+        "degrees": 3.0,
+        "translate": 0.03,
+        "scale": 0.1,
+        "hsv_h": 0.005,
+        "hsv_s": 0.15,
+        "hsv_v": 0.15,
+        "fliplr": 0.0,
+        "flipud": 0.0,
+        "mosaic": 0.0,
+        "mixup": 0.0
+      },
+      "resources": {
+        "device": "NVIDIA GeForce RTX 3080",
+        "elapsed_seconds": 363.79646409999987,
+        "peak_allocated_bytes": 1788185088,
+        "peak_reserved_bytes": 2491416576
+      },
+      "images_per_split": {
+        "train": 100,
+        "val": 30
+      },
+      "sample_paths": {},
+      "checkpoint": "models/baseline/curated-a1-640/baseline/weights/best.pt",
+      "checkpoint_sha256": "3a88345886a8af14d433e271edc2681f50afdcc29459100a72f8fba09ff15b33"
+    },
+    "A2": {
+      "mode": "baseline",
+      "dataset": "datasets/processed/baseline_curated_v1/data.yaml",
+      "dataset_yaml_sha256": "4cce2b0afa94e041294966855b5cbeb18f595fe98ea8fd3148691b3a3b0aa37d",
+      "weights": "models/baseline/pretrained/yolov8n.pt",
+      "weights_sha256": "f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36",
+      "training": {
+        "epochs": 50,
+        "imgsz": 960,
+        "batch": 8,
+        "device": 0,
+        "seed": 42,
+        "workers": 0,
+        "amp": false,
+        "degrees": 3.0,
+        "translate": 0.03,
+        "scale": 0.1,
+        "hsv_h": 0.005,
+        "hsv_s": 0.15,
+        "hsv_v": 0.15,
+        "fliplr": 0.0,
+        "flipud": 0.0,
+        "mosaic": 0.0,
+        "mixup": 0.0
+      },
+      "resources": {
+        "device": "NVIDIA GeForce RTX 3080",
+        "elapsed_seconds": 404.5691513000056,
+        "peak_allocated_bytes": 3860156928,
+        "peak_reserved_bytes": 5481955328
+      },
+      "images_per_split": {
+        "train": 100,
+        "val": 30
+      },
+      "sample_paths": {},
+      "checkpoint": "models/baseline/curated-a2-960/baseline/weights/best.pt",
+      "checkpoint_sha256": "b7b16995cd8c1422de74ec6856f5a1aadd062b3657d2d5b4927ae63e6be1c50f"
+    }
+  },
+  "validation": {
+    "A1": {
+      "split": "val",
+      "images": 30,
+      "ground_truth_boxes": 98,
+      "dataset": "datasets/processed/baseline_curated_v1/data.yaml",
+      "dataset_yaml_sha256": "4cce2b0afa94e041294966855b5cbeb18f595fe98ea8fd3148691b3a3b0aa37d",
+      "checkpoint": "models/baseline/curated-a1-640/baseline/weights/best.pt",
+      "checkpoint_sha256": "3a88345886a8af14d433e271edc2681f50afdcc29459100a72f8fba09ff15b33",
+      "evaluation": {
+        "image_size": 640,
+        "batch_size": 8,
+        "device": 0,
+        "confidence": 0.001,
+        "nms_iou": 0.7,
+        "ultralytics_version": "8.4.223"
+      },
+      "overall": {
+        "precision": 0.9956072642364033,
+        "recall": 0.07142857142857142,
+        "map50": 0.07667984550005617,
+        "map50_95": 0.02331206163388742
+      },
+      "per_class": [
+        {
+          "class_id": 0,
+          "class_name": "annotations",
+          "val_instances": 7,
+          "precision": 0.9648581138912272,
+          "recall": 0.5714285714285714,
+          "map50": 0.5742574257425742,
+          "map50_95": 0.17449860370652448,
+          "confusion_true_positives": 4,
+          "confusion_false_positives": 933,
+          "confusion_missed_defects": 3
+        },
+        {
+          "class_id": 1,
+          "class_name": "chip",
+          "val_instances": 30,
+          "precision": 1.0,
+          "recall": 0.0,
+          "map50": 0.0044013745938952945,
+          "map50_95": 0.0013815752744871337,
+          "confusion_true_positives": 5,
+          "confusion_false_positives": 980,
+          "confusion_missed_defects": 25
+        },
+        {
+          "class_id": 2,
+          "class_name": "crease",
+          "val_instances": 8,
+          "precision": 1.0,
+          "recall": 0.0,
+          "map50": 0.0005296825978894186,
+          "map50_95": 0.000259735924507221,
+          "confusion_true_positives": 1,
+          "confusion_false_positives": 415,
+          "confusion_missed_defects": 7
+        },
+        {
+          "class_id": 3,
+          "class_name": "mark",
+          "val_instances": 15,
+          "precision": 1.0,
+          "recall": 0.0,
+          "map50": 0.00036097359735973595,
+          "map50_95": 3.60973597359736e-05,
+          "confusion_true_positives": 1,
+          "confusion_false_positives": 490,
+          "confusion_missed_defects": 14
+        },
+        {
+          "class_id": 4,
+          "class_name": "nick",
+          "val_instances": 2,
+          "precision": 1.0,
+          "recall": 0.0,
+          "map50": 0.0,
+          "map50_95": 0.0,
+          "confusion_true_positives": 0,
+          "confusion_false_positives": 77,
+          "confusion_missed_defects": 2
+        },
+        {
+          "class_id": 5,
+          "class_name": "spot",
+          "val_instances": 19,
+          "precision": 1.0,
+          "recall": 0.0,
+          "map50": 0.025033421880171765,
+          "map50_95": 0.007542703028066781,
+          "confusion_true_positives": 6,
+          "confusion_false_positives": 1143,
+          "confusion_missed_defects": 13
+        },
+        {
+          "class_id": 6,
+          "class_name": "stain",
+          "val_instances": 10,
+          "precision": 1.0,
+          "recall": 0.0,
+          "map50": 0.0006050605060506051,
+          "map50_95": 0.00030253025302530255,
+          "confusion_true_positives": 1,
+          "confusion_false_positives": 385,
+          "confusion_missed_defects": 9
+        },
+        {
+          "class_id": 7,
+          "class_name": "tear",
+          "val_instances": 7,
+          "precision": 1.0,
+          "recall": 0.0,
+          "map50": 0.00825082508250825,
+          "map50_95": 0.002475247524752475,
+          "confusion_true_positives": 1,
+          "confusion_false_positives": 116,
+          "confusion_missed_defects": 6
+        }
+      ],
+      "fixed_threshold": {
+        "0.001": {
+          "tp": 22,
+          "fp": 4121,
+          "fn": 76,
+          "precision": 0.005310161718561429,
+          "recall": 0.22448979591836735
+        },
+        "0.25": {
+          "tp": 4,
+          "fp": 7,
+          "fn": 94,
+          "precision": 0.36363636363636365,
+          "recall": 0.04081632653061224
+        }
+      },
+      "size_recall": {
+        "0.001": {
+          "<8": {
+            "matched": 0,
+            "total": 1,
+            "recall": 0.0
+          },
+          "8\u2013<16": {
+            "matched": 1,
+            "total": 6,
+            "recall": 0.16666666666666666
+          },
+          "16\u2013<32": {
+            "matched": 9,
+            "total": 40,
+            "recall": 0.225
+          },
+          "\u226532": {
+            "matched": 12,
+            "total": 51,
+            "recall": 0.23529411764705882
+          }
+        },
+        "0.25": {
+          "<8": {
+            "matched": 0,
+            "total": 1,
+            "recall": 0.0
+          },
+          "8\u2013<16": {
+            "matched": 0,
+            "total": 6,
+            "recall": 0.0
+          },
+          "16\u2013<32": {
+            "matched": 2,
+            "total": 40,
+            "recall": 0.05
+          },
+          "\u226532": {
+            "matched": 2,
+            "total": 51,
+            "recall": 0.0392156862745098
+          }
+        }
+      }
+    },
+    "A2": {
+      "split": "val",
+      "images": 30,
+      "ground_truth_boxes": 98,
+      "dataset": "datasets/processed/baseline_curated_v1/data.yaml",
+      "dataset_yaml_sha256": "4cce2b0afa94e041294966855b5cbeb18f595fe98ea8fd3148691b3a3b0aa37d",
+      "checkpoint": "models/baseline/curated-a2-960/baseline/weights/best.pt",
+      "checkpoint_sha256": "b7b16995cd8c1422de74ec6856f5a1aadd062b3657d2d5b4927ae63e6be1c50f",
+      "evaluation": {
+        "image_size": 960,
+        "batch_size": 8,
+        "device": 0,
+        "confidence": 0.001,
+        "nms_iou": 0.7,
+        "ultralytics_version": "8.4.223"
+      },
+      "overall": {
+        "precision": 0.5727025336888,
+        "recall": 0.05028933384114283,
+        "map50": 0.04265159541395651,
+        "map50_95": 0.023326456415811072
+      },
+      "per_class": [
+        {
+          "class_id": 0,
+          "class_name": "annotations",
+          "val_instances": 7,
+          "precision": 0.5816202695103998,
+          "recall": 0.4023146707291426,
+          "map50": 0.3256516202801383,
+          "map50_95": 0.18165875435450712,
+          "confusion_true_positives": 4,
+          "confusion_false_positives": 533,
+          "confusion_missed_defects": 3
+        },
+        {
+          "class_id": 1,
+          "class_name": "chip",
+          "val_instances": 30,
+          "precision": 0.0,
+          "recall": 0.0,
+          "map50": 0.006907948788285514,
+          "map50_95": 0.0027676095202981378,
+          "confusion_true_positives": 4,
+          "confusion_false_positives": 989,
+          "confusion_missed_defects": 26
+        },
+        {
+          "class_id": 2,
+          "class_name": "crease",
+          "val_instances": 8,
+          "precision": 0.0,
+          "recall": 0.0,
+          "map50": 0.0024285447412665793,
+          "map50_95": 0.0004857089482533159,
+          "confusion_true_positives": 1,
+          "confusion_false_positives": 514,
+          "confusion_missed_defects": 7
+        },
+        {
+          "class_id": 3,
+          "class_name": "mark",
+          "val_instances": 15,
+          "precision": 1.0,
+          "recall": 0.0,
+          "map50": 0.0,
+          "map50_95": 0.0,
+          "confusion_true_positives": 0,
+          "confusion_false_positives": 447,
+          "confusion_missed_defects": 15
+        },
+        {
+          "class_id": 4,
+          "class_name": "nick",
+          "val_instances": 2,
+          "precision": 1.0,
+          "recall": 0.0,
+          "map50": 0.0,
+          "map50_95": 0.0,
+          "confusion_true_positives": 0,
+          "confusion_false_positives": 99,
+          "confusion_missed_defects": 2
+        },
+        {
+          "class_id": 5,
+          "class_name": "spot",
+          "val_instances": 19,
+          "precision": 0.0,
+          "recall": 0.0,
+          "map50": 0.002718463873338485,
+          "map50_95": 0.0005799896833809715,
+          "confusion_true_positives": 3,
+          "confusion_false_positives": 1064,
+          "confusion_missed_defects": 16
+        },
+        {
+          "class_id": 6,
+          "class_name": "stain",
+          "val_instances": 10,
+          "precision": 1.0,
+          "recall": 0.0,
+          "map50": 0.0014144271570014143,
+          "map50_95": 0.0002828854314002829,
+          "confusion_true_positives": 1,
+          "confusion_false_positives": 852,
+          "confusion_missed_defects": 9
+        },
+        {
+          "class_id": 7,
+          "class_name": "tear",
+          "val_instances": 7,
+          "precision": 1.0,
+          "recall": 0.0,
+          "map50": 0.00209175847162181,
+          "map50_95": 0.000836703388648724,
+          "confusion_true_positives": 0,
+          "confusion_false_positives": 125,
+          "confusion_missed_defects": 7
+        }
+      ],
+      "fixed_threshold": {
+        "0.001": {
+          "tp": 15,
+          "fp": 4231,
+          "fn": 83,
+          "precision": 0.003532736693358455,
+          "recall": 0.15306122448979592
+        },
+        "0.25": {
+          "tp": 2,
+          "fp": 5,
+          "fn": 96,
+          "precision": 0.2857142857142857,
+          "recall": 0.02040816326530612
+        }
+      },
+      "size_recall": {
+        "0.001": {
+          "<8": {
+            "matched": 0,
+            "total": 1,
+            "recall": 0.0
+          },
+          "8\u2013<16": {
+            "matched": 0,
+            "total": 6,
+            "recall": 0.0
+          },
+          "16\u2013<32": {
+            "matched": 4,
+            "total": 40,
+            "recall": 0.1
+          },
+          "\u226532": {
+            "matched": 11,
+            "total": 51,
+            "recall": 0.21568627450980393
+          }
+        },
+        "0.25": {
+          "<8": {
+            "matched": 0,
+            "total": 1,
+            "recall": 0.0
+          },
+          "8\u2013<16": {
+            "matched": 0,
+            "total": 6,
+            "recall": 0.0
+          },
+          "16\u2013<32": {
+            "matched": 1,
+            "total": 40,
+            "recall": 0.025
+          },
+          "\u226532": {
+            "matched": 1,
+            "total": 51,
+            "recall": 0.0196078431372549
+          }
+        }
+      }
+    }
+  },
+  "selection": {
+    "model": "A2",
+    "image_size": 960,
+    "checkpoint_sha256": "b7b16995cd8c1422de74ec6856f5a1aadd062b3657d2d5b4927ae63e6be1c50f",
+    "freeze_sha256": "b2bec09521657cb2a85d31b0725199b19e878e794732ad96dcc9280f64074953",
+    "basis": "validation only",
+    "selection_rule": "highest mAP@50\u201395, then highest mAP@50, then lower resolution",
+    "validation": {
+      "A1": {
+        "precision": 0.9956072642364033,
+        "recall": 0.07142857142857142,
+        "map50": 0.07667984550005617,
+        "map50_95": 0.02331206163388742
+      },
+      "A2": {
+        "precision": 0.5727025336888,
+        "recall": 0.05028933384114283,
+        "map50": 0.04265159541395651,
+        "map50_95": 0.023326456415811072
+      }
+    }
+  },
+  "alternate_inference": {
+    "A1": {
+      "split": "val",
+      "images": 30,
+      "ground_truth_boxes": 98,
+      "dataset": "datasets/processed/baseline_curated_v1/data.yaml",
+      "dataset_yaml_sha256": "4cce2b0afa94e041294966855b5cbeb18f595fe98ea8fd3148691b3a3b0aa37d",
+      "checkpoint": "models/baseline/curated-a1-640/baseline/weights/best.pt",
+      "checkpoint_sha256": "3a88345886a8af14d433e271edc2681f50afdcc29459100a72f8fba09ff15b33",
+      "evaluation": {
+        "image_size": 960,
+        "batch_size": 8,
+        "device": 0,
+        "confidence": 0.001,
+        "nms_iou": 0.7,
+        "ultralytics_version": "8.4.223"
+      },
+      "overall": {
+        "precision": 0.875,
+        "recall": 0.05339965592073058,
+        "map50": 0.061069028810807204,
+        "map50_95": 0.01898855270614922
+      },
+      "per_class": [
+        {
+          "class_id": 0,
+          "class_name": "annotations",
+          "val_instances": 7,
+          "precision": 1.0,
+          "recall": 0.42719724736584463,
+          "map50": 0.48102310231023104,
+          "map50_95": 0.1490924092409241,
+          "confusion_true_positives": 5,
+          "confusion_false_positives": 854,
+          "confusion_missed_defects": 2
+        },
+        {
+          "class_id": 1,
+          "class_name": "chip",
+          "val_instances": 30,
+          "precision": 1.0,
+          "recall": 0.0,
+          "map50": 0.0013796461613374451,
+          "map50_95": 0.00025210019382123505,
+          "confusion_true_positives": 5,
+          "confusion_false_positives": 1557,
+          "confusion_missed_defects": 25
+        },
+        {
+          "class_id": 2,
+          "class_name": "crease",
+          "val_instances": 8,
+          "precision": 0.0,
+          "recall": 0.0,
+          "map50": 0.0005008282929460261,
+          "map50_95": 0.0001461345411917512,
+          "confusion_true_positives": 1,
+          "confusion_false_positives": 698,
+          "confusion_missed_defects": 7
+        },
+        {
+          "class_id": 3,
+          "class_name": "mark",
+          "val_instances": 15,
+          "precision": 1.0,
+          "recall": 0.0,
+          "map50": 0.0,
+          "map50_95": 0.0,
+          "confusion_true_positives": 0,
+          "confusion_false_positives": 889,
+          "confusion_missed_defects": 15
+        },
+        {
+          "class_id": 4,
+          "class_name": "nick",
+          "val_instances": 2,
+          "precision": 1.0,
+          "recall": 0.0,
+          "map50": 0.0,
+          "map50_95": 0.0,
+          "confusion_true_positives": 0,
+          "confusion_false_positives": 153,
+          "confusion_missed_defects": 2
+        },
+        {
+          "class_id": 5,
+          "class_name": "spot",
+          "val_instances": 19,
+          "precision": 1.0,
+          "recall": 0.0,
+          "map50": 0.005267846410442716,
+          "map50_95": 0.002265454748656536,
+          "confusion_true_positives": 5,
+          "confusion_false_positives": 2231,
+          "confusion_missed_defects": 14
+        },
+        {
+          "class_id": 6,
+          "class_name": "stain",
+          "val_instances": 10,
+          "precision": 1.0,
+          "recall": 0.0,
+          "map50": 0.0003808073115003808,
+          "map50_95": 0.00015232292460015234,
+          "confusion_true_positives": 0,
+          "confusion_false_positives": 617,
+          "confusion_missed_defects": 10
+        },
+        {
+          "class_id": 7,
+          "class_name": "tear",
+          "val_instances": 7,
+          "precision": 1.0,
+          "recall": 0.0,
+          "map50": 0.0,
+          "map50_95": 0.0,
+          "confusion_true_positives": 0,
+          "confusion_false_positives": 194,
+          "confusion_missed_defects": 7
+        }
+      ],
+      "fixed_threshold": {
+        "0.001": {
+          "tp": 19,
+          "fp": 6901,
+          "fn": 79,
+          "precision": 0.002745664739884393,
+          "recall": 0.19387755102040816
+        },
+        "0.25": {
+          "tp": 3,
+          "fp": 4,
+          "fn": 95,
+          "precision": 0.42857142857142855,
+          "recall": 0.030612244897959183
+        }
+      },
+      "size_recall": {
+        "0.001": {
+          "<8": {
+            "matched": 0,
+            "total": 1,
+            "recall": 0.0
+          },
+          "8\u2013<16": {
+            "matched": 1,
+            "total": 6,
+            "recall": 0.16666666666666666
+          },
+          "16\u2013<32": {
+            "matched": 10,
+            "total": 40,
+            "recall": 0.25
+          },
+          "\u226532": {
+            "matched": 8,
+            "total": 51,
+            "recall": 0.1568627450980392
+          }
+        },
+        "0.25": {
+          "<8": {
+            "matched": 0,
+            "total": 1,
+            "recall": 0.0
+          },
+          "8\u2013<16": {
+            "matched": 0,
+            "total": 6,
+            "recall": 0.0
+          },
+          "16\u2013<32": {
+            "matched": 2,
+            "total": 40,
+            "recall": 0.05
+          },
+          "\u226532": {
+            "matched": 1,
+            "total": 51,
+            "recall": 0.0196078431372549
+          }
+        }
+      }
+    },
+    "A2": {
+      "split": "val",
+      "images": 30,
+      "ground_truth_boxes": 98,
+      "dataset": "datasets/processed/baseline_curated_v1/data.yaml",
+      "dataset_yaml_sha256": "4cce2b0afa94e041294966855b5cbeb18f595fe98ea8fd3148691b3a3b0aa37d",
+      "checkpoint": "models/baseline/curated-a2-960/baseline/weights/best.pt",
+      "checkpoint_sha256": "b7b16995cd8c1422de74ec6856f5a1aadd062b3657d2d5b4927ae63e6be1c50f",
+      "evaluation": {
+        "image_size": 640,
+        "batch_size": 8,
+        "device": 0,
+        "confidence": 0.001,
+        "nms_iou": 0.7,
+        "ultralytics_version": "8.4.223"
+      },
+      "overall": {
+        "precision": 0.9788936079624742,
+        "recall": 0.017857142857142856,
+        "map50": 0.022414190471413523,
+        "map50_95": 0.006155091321414866
+      },
+      "per_class": [
+        {
+          "class_id": 0,
+          "class_name": "annotations",
+          "val_instances": 7,
+          "precision": 0.8311488636997928,
+          "recall": 0.14285714285714285,
+          "map50": 0.1689837495860313,
+          "map50_95": 0.04702009518081921,
+          "confusion_true_positives": 3,
+          "confusion_false_positives": 605,
+          "confusion_missed_defects": 4
+        },
+        {
+          "class_id": 1,
+          "class_name": "chip",
+          "val_instances": 30,
+          "precision": 1.0,
+          "recall": 0.0,
+          "map50": 0.002844063208164134,
+          "map50_95": 0.000655986444402098,
+          "confusion_true_positives": 2,
+          "confusion_false_positives": 509,
+          "confusion_missed_defects": 28
+        },
+        {
+          "class_id": 2,
+          "class_name": "crease",
+          "val_instances": 8,
+          "precision": 1.0,
+          "recall": 0.0,
+          "map50": 0.0,
+          "map50_95": 0.0,
+          "confusion_true_positives": 0,
+          "confusion_false_positives": 255,
+          "confusion_missed_defects": 8
+        },
+        {
+          "class_id": 3,
+          "class_name": "mark",
+          "val_instances": 15,
+          "precision": 1.0,
+          "recall": 0.0,
+          "map50": 0.0,
+          "map50_95": 0.0,
+          "confusion_true_positives": 0,
+          "confusion_false_positives": 155,
+          "confusion_missed_defects": 15
+        },
+        {
+          "class_id": 4,
+          "class_name": "nick",
+          "val_instances": 2,
+          "precision": 1.0,
+          "recall": 0.0,
+          "map50": 0.0,
+          "map50_95": 0.0,
+          "confusion_true_positives": 0,
+          "confusion_false_positives": 47,
+          "confusion_missed_defects": 2
+        },
+        {
+          "class_id": 5,
+          "class_name": "spot",
+          "val_instances": 19,
+          "precision": 1.0,
+          "recall": 0.0,
+          "map50": 0.0014351059166066982,
+          "map50_95": 0.0003545279339964071,
+          "confusion_true_positives": 1,
+          "confusion_false_positives": 354,
+          "confusion_missed_defects": 18
+        },
+        {
+          "class_id": 6,
+          "class_name": "stain",
+          "val_instances": 10,
+          "precision": 1.0,
+          "recall": 0.0,
+          "map50": 0.00605060506050605,
+          "map50_95": 0.00121012101210121,
+          "confusion_true_positives": 1,
+          "confusion_false_positives": 498,
+          "confusion_missed_defects": 9
+        },
+        {
+          "class_id": 7,
+          "class_name": "tear",
+          "val_instances": 7,
+          "precision": 1.0,
+          "recall": 0.0,
+          "map50": 0.0,
+          "map50_95": 0.0,
+          "confusion_true_positives": 0,
+          "confusion_false_positives": 46,
+          "confusion_missed_defects": 7
+        }
+      ],
+      "fixed_threshold": {
+        "0.001": {
+          "tp": 10,
+          "fp": 2410,
+          "fn": 88,
+          "precision": 0.004132231404958678,
+          "recall": 0.10204081632653061
+        },
+        "0.25": {
+          "tp": 1,
+          "fp": 9,
+          "fn": 97,
+          "precision": 0.1,
+          "recall": 0.01020408163265306
+        }
+      },
+      "size_recall": {
+        "0.001": {
+          "<8": {
+            "matched": 0,
+            "total": 1,
+            "recall": 0.0
+          },
+          "8\u2013<16": {
+            "matched": 0,
+            "total": 6,
+            "recall": 0.0
+          },
+          "16\u2013<32": {
+            "matched": 4,
+            "total": 40,
+            "recall": 0.1
+          },
+          "\u226532": {
+            "matched": 6,
+            "total": 51,
+            "recall": 0.11764705882352941
+          }
+        },
+        "0.25": {
+          "<8": {
+            "matched": 0,
+            "total": 1,
+            "recall": 0.0
+          },
+          "8\u2013<16": {
+            "matched": 0,
+            "total": 6,
+            "recall": 0.0
+          },
+          "16\u2013<32": {
+            "matched": 1,
+            "total": 40,
+            "recall": 0.025
+          },
+          "\u226532": {
+            "matched": 0,
+            "total": 51,
+            "recall": 0.0
+          }
+        }
+      }
+    }
+  },
+  "final_test": {
+    "split": "test",
+    "images": 30,
+    "ground_truth_boxes": 111,
+    "dataset": "datasets/processed/baseline_curated_v1/evaluation.yaml",
+    "dataset_yaml_sha256": "9de236afd5c8df858778b531dee740a09253749fb9db502015ac8fe3434727b6",
+    "checkpoint": "models/baseline/curated-a2-960/baseline/weights/best.pt",
+    "checkpoint_sha256": "b7b16995cd8c1422de74ec6856f5a1aadd062b3657d2d5b4927ae63e6be1c50f",
+    "evaluation": {
+      "image_size": 960,
+      "batch_size": 8,
+      "device": 0,
+      "confidence": 0.001,
+      "nms_iou": 0.7,
+      "ultralytics_version": "8.4.223"
+    },
+    "overall": {
+      "precision": 0.30610154784717825,
+      "recall": 0.03795112725660952,
+      "map50": 0.018793749931624852,
+      "map50_95": 0.00535607249673292
+    },
+    "per_class": [
+      {
+        "class_id": 0,
+        "class_name": "annotations",
+        "test_instances": 6,
+        "precision": 0.08844930003523369,
+        "recall": 0.16666666666666666,
+        "map50": 0.043444319348322796,
+        "map50_95": 0.017181283691741336,
+        "confusion_true_positives": 3,
+        "confusion_false_positives": 433,
+        "confusion_missed_defects": 3
+      },
+      {
+        "class_id": 1,
+        "class_name": "chip",
+        "test_instances": 25,
+        "precision": 0.20716969658594103,
+        "recall": 0.0536090180528762,
+        "map50": 0.07169837787347141,
+        "map50_95": 0.017790574343679835,
+        "confusion_true_positives": 7,
+        "confusion_false_positives": 1059,
+        "confusion_missed_defects": 18
+      },
+      {
+        "class_id": 2,
+        "class_name": "crease",
+        "test_instances": 34,
+        "precision": 0.0,
+        "recall": 0.0,
+        "map50": 0.003526984415348481,
+        "map50_95": 0.0007278328288734899,
+        "confusion_true_positives": 6,
+        "confusion_false_positives": 801,
+        "confusion_missed_defects": 28
+      },
+      {
+        "class_id": 3,
+        "class_name": "mark",
+        "test_instances": 7,
+        "precision": 0.0,
+        "recall": 0.0,
+        "map50": 0.0,
+        "map50_95": 0.0,
+        "confusion_true_positives": 0,
+        "confusion_false_positives": 609,
+        "confusion_missed_defects": 7
+      },
+      {
+        "class_id": 4,
+        "class_name": "nick",
+        "test_instances": 1,
+        "precision": 1.0,
+        "recall": 0.0,
+        "map50": 0.0,
+        "map50_95": 0.0,
+        "confusion_true_positives": 0,
+        "confusion_false_positives": 59,
+        "confusion_missed_defects": 1
+      },
+      {
+        "class_id": 5,
+        "class_name": "spot",
+        "test_instances": 12,
+        "precision": 0.15319338615625128,
+        "recall": 0.08333333333333333,
+        "map50": 0.0297029702970297,
+        "map50_95": 0.006626047220106626,
+        "confusion_true_positives": 1,
+        "confusion_false_positives": 745,
+        "confusion_missed_defects": 11
+      },
+      {
+        "class_id": 6,
+        "class_name": "stain",
+        "test_instances": 16,
+        "precision": 0.0,
+        "recall": 0.0,
+        "map50": 0.00035181183092928577,
+        "map50_95": 3.5181183092928576e-05,
+        "confusion_true_positives": 1,
+        "confusion_false_positives": 658,
+        "confusion_missed_defects": 15
+      },
+      {
+        "class_id": 7,
+        "class_name": "tear",
+        "test_instances": 10,
+        "precision": 1.0,
+        "recall": 0.0,
+        "map50": 0.0016255356878971479,
+        "map50_95": 0.00048766070636914433,
+        "confusion_true_positives": 0,
+        "confusion_false_positives": 131,
+        "confusion_missed_defects": 10
+      }
+    ],
+    "fixed_threshold": {
+      "0.001": {
+        "tp": 20,
+        "fp": 4016,
+        "fn": 91,
+        "precision": 0.004955401387512388,
+        "recall": 0.18018018018018017
+      },
+      "0.25": {
+        "tp": 0,
+        "fp": 18,
+        "fn": 111,
+        "precision": 0.0,
+        "recall": 0.0
+      }
+    },
+    "size_recall": {
+      "0.001": {
+        "<8": {
+          "matched": 0,
+          "total": 3,
+          "recall": 0.0
+        },
+        "8\u2013<16": {
+          "matched": 0,
+          "total": 13,
+          "recall": 0.0
+        },
+        "16\u2013<32": {
+          "matched": 5,
+          "total": 35,
+          "recall": 0.14285714285714285
+        },
+        "\u226532": {
+          "matched": 15,
+          "total": 60,
+          "recall": 0.25
+        }
+      },
+      "0.25": {
+        "<8": {
+          "matched": 0,
+          "total": 3,
+          "recall": 0.0
+        },
+        "8\u2013<16": {
+          "matched": 0,
+          "total": 13,
+          "recall": 0.0
+        },
+        "16\u2013<32": {
+          "matched": 0,
+          "total": 35,
+          "recall": 0.0
+        },
+        "\u226532": {
+          "matched": 0,
+          "total": 60,
+          "recall": 0.0
+        }
+      }
+    }
+  }
+}

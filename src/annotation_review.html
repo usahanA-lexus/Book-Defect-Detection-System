@@ -1,0 +1,486 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book Defect Annotation Review</title>
+<style>
+:root { color-scheme: light; font-family: "Segoe UI", system-ui, sans-serif; color: #192733; background: #edf1f4; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+header { background: #182f3e; color: #fff; display: flex; gap: 20px; align-items: center; padding: 12px 20px; }
+h1 { font-size: 19px; margin: 0; }
+h2 { font-size: 17px; margin: 0; overflow-wrap: anywhere; }
+#batchProgress { margin-left: auto; }
+main { display: grid; grid-template-columns: 235px minmax(400px, 1fr) 285px; min-height: calc(100vh - 58px); }
+aside { background: #f8fafb; padding: 14px; min-width: 0; }
+nav { max-height: calc(100vh - 140px); overflow: auto; margin-top: 12px; }
+label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+button, select, input, textarea { font: inherit; }
+button, select { border: 1px solid #a8bac4; color: #192733; background: #fff; border-radius: 5px; padding: 6px 9px; }
+button { cursor: pointer; }
+button:hover:not(:disabled) { background: #e1f0f2; }
+button:disabled { opacity: .55; cursor: default; }
+button.primary { background: #236558; color: white; border-color: #236558; font-weight: 600; }
+button.primary:hover:not(:disabled) { background: #1b5247; }
+nav button { display: block; margin-bottom: 4px; width: 100%; text-align: left; font-size: 12px; overflow-wrap: anywhere; }
+nav button.active { background: #d2e6e9; border-color: #357278; }
+.statusLabel { font-size: 11px; font-weight: 650; color: #465e6c; }
+#work { min-width: 0; }
+#photoHeader { background: white; padding: 14px 15px 9px; }
+#photoInfo, small { font-size: 12px; color: #445d6c; }
+#tools, #navButtons, #actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+#tools { margin: 10px 0 0; }
+#tools button.active { background: #cfe6e9; border-color: #357278; }
+#viewport { overflow: auto; height: calc(100vh - 190px); min-height: 360px; background: #1b2530; padding: 10px; }
+#frame { position: relative; margin: auto; width: 100%; line-height: 0; }
+#photo { width: 100%; user-select: none; display: block; }
+#layer { position: absolute; inset: 0; touch-action: none; user-select: none; overflow: hidden; }
+#layer.add { cursor: crosshair; }
+.box { position: absolute; border: 2px solid var(--color); color: var(--color); cursor: move; min-width: 1px; min-height: 1px; }
+.box.selected { z-index: 2; box-shadow: 0 0 0 1px #16252b, inset 0 0 0 1px #16252b; }
+.box.proposal { border-style: dashed; pointer-events: none; }
+.box.tagPreview { pointer-events: none; }
+.tag { position: absolute; left: -2px; top: 0; background: #17232bea; color: var(--color); font: 600 12px/17px "Segoe UI", sans-serif; padding: 0 3px; pointer-events: none; white-space: nowrap; }
+.grip { position: absolute; width: 9px; height: 9px; border: 1px solid #15242b; background: var(--color); z-index: 3; }
+.grip.tl { left: -5px; top: -5px; cursor: nwse-resize; }.grip.tr { right: -5px; top: -5px; cursor: nesw-resize; }
+.grip.bl { left: -5px; bottom: -5px; cursor: nesw-resize; }.grip.br { right: -5px; bottom: -5px; cursor: nwse-resize; }
+input[type=text], textarea, #batch, #variant, #classChoice, #boxChoice, #proposalChoice, #targetSplit { width: 100%; }
+input[type=text], textarea { padding: 7px; border: 1px solid #a8bac4; border-radius: 5px; background: white; color: #192733; }
+.control { margin: 0 0 12px; }
+#status { margin: 10px 0 0; min-height: 2.5em; color: #274a5a; font-size: 13px; }
+#status.error { color: #982f22; }
+#legend { font-size: 11px; margin: 8px 0 12px; display: flex; gap: 5px; flex-wrap: wrap; }
+#legend span { background: #253744; padding: 2px 6px; border-radius: 3px; }
+#cleanLabel { line-height: 1.35; }
+@media(max-width: 1100px) { main { grid-template-columns: 175px minmax(330px, 1fr) 240px; } }
+</style>
+</head>
+<body>
+<header><h1>Book Defect Annotation Review</h1><span id="batchProgress"></span></header>
+<main>
+<aside>
+<label for="batch">Review batch</label><select id="batch"></select>
+<label for="queueFilter" style="margin-top: 10px">Show photos</label>
+<select id="queueFilter"><option value="pending">Needs review</option><option value="flagged">Flagged</option><option value="all">All photos</option></select>
+<nav id="queue" aria-label="Photos in batch"></nav>
+</aside>
+<section id="work" aria-label="Photo editor">
+<div id="photoHeader">
+<h2 id="title">Loading review</h2>
+<div id="photoInfo"></div>
+<div id="tools">
+<button id="selectMode" type="button">Select or move</button>
+<button id="addMode" type="button">Draw box</button>
+<button id="rotate" type="button">Rotate 90°</button>
+<button id="zoomOut" type="button" aria-label="Zoom out">−</button>
+<button id="zoomReset" type="button">Fit</button>
+<button id="zoomIn" type="button" aria-label="Zoom in">+</button>
+<label style="margin: 0"><input id="hideBoxes" type="checkbox"> Hide boxes</label>
+</div>
+</div>
+<div id="viewport"><div id="frame"><img id="photo" alt="Source book photo" draggable="false"><div id="layer"></div></div></div>
+</section>
+<aside>
+<div class="control"><label for="variant">Photograph export</label><select id="variant"></select></div>
+<div class="control"><label for="classChoice">Defect class</label><select id="classChoice"></select><small>Annotations means reader-added handwriting, highlighting, or underlining.</small></div>
+<div class="control"><label for="boxChoice">Editable boxes</label><select id="boxChoice"></select><button id="remove" type="button">Delete selected box</button></div>
+<div class="control">
+<label><input id="showProposals" type="checkbox"> Show transferred proposals</label>
+<select id="proposalChoice" aria-label="Proposed box"></select><button id="copyProposal" type="button">Use selected proposal</button>
+<small id="proposalInfo"></small>
+</div>
+<div id="legend"></div>
+<div class="control"><label for="reviewer">Reviewer</label><input id="reviewer" type="text" maxlength="80" placeholder="Name or initials"></div>
+<div class="control"><label for="book">Physical book ID</label><input id="book" type="text" maxlength="120" placeholder="Use the same ID for views of one copy"></div>
+<div class="control"><label for="targetSplit">Final dataset split</label><select id="targetSplit"><option value="train">Training</option><option value="val">Validation</option><option value="test">Test</option></select></div>
+<div class="control"><label for="note">Review note</label><textarea id="note" rows="2" maxlength="1500" placeholder="Explain uncertain labels here"></textarea></div>
+<label id="cleanLabel"><input id="clean" type="checkbox"> I checked the whole photo and found no target defects.</label>
+<div id="actions"><button id="draft" type="button">Save draft</button><button id="flag" type="button">Flag</button><button id="approve" class="primary" type="button">Approve and next</button></div>
+<div id="status" role="status" aria-live="polite"></div>
+<div id="navButtons"><button id="prev" type="button">Previous</button><button id="next" type="button">Next</button></div>
+</aside>
+</main>
+<script>
+// Functions in this file handle loading, navigation, editing, and saving.
+const $ = id => document.getElementById(id);
+const controls = ['batch','queueFilter','variant','reviewer','book','targetSplit','note','approve','draft','flag','next','prev'];
+let manifest, reviews, entries, item, batch, variant, turns, boxes, selected, drag, current;
+let zoom = 1, mode = 'select', dirty = false, saving = false;
+const names = ['Unreviewed', 'Draft', 'Flagged', 'Approved'];
+const statuses = {draft: names[1], flagged: names[2], approved: names[3]};
+const option = (value, label) => new Option(label, value);
+const clone = value => JSON.parse(JSON.stringify(value));
+
+// Read JSON and surface an actionable error from the server.
+async function request(url, options) {
+    const response = await fetch(url, options);
+    const value = await response.json();
+    if (!response.ok) throw new Error(value.error);
+    return value;
+}
+
+// Show whether the current edit has reached disk.
+function status(message, error = false) {
+    $('status').textContent = message;
+    $('status').classList.toggle('error', error);
+}
+
+// Move coordinates when the image is turned clockwise.
+function rotated(b, count = 1) {
+    let [l, t, r, d] = b.xyxy;
+    for (let i = 0; i < count; i++) [l, t, r, d] = [1-d, l, 1-t, r];
+    return {classId: b.classId, xyxy: [l,t,r,d]};
+}
+
+// Confirm before replacing any unsaved changes.
+function canLeave() {
+    return !saving && (!dirty || window.confirm('Discard the unsaved changes on this photo?'));
+}
+
+// Keep navigation within the selected review queue.
+function queuedPhotos() {
+    const filter = $('queueFilter').value;
+    return batch.photos.filter(id => {
+        const state = reviews[id]?.status;
+        if (filter === 'all') return true;
+        if (filter === 'flagged') return state === 'flagged';
+        if (state === 'approved') return false;
+        if (filter === 'quick') return entries[id].reviewTier === 'quick approval';
+        if (filter === 'inspect') return entries[id].reviewTier === 'inspect flags';
+        return true;
+    });
+}
+
+// Find the next or previous visible photo without reopening completed work.
+function adjacentPhoto(direction) {
+    const queue = queuedPhotos();
+    if (direction < 0) queue.reverse();
+    return queue.find(id => direction * (batch.photos.indexOf(id) - current) > 0);
+}
+
+// Build the list for the current batch and highlight completed records.
+function drawQueue() {
+    const queue = $('queue');
+    queue.replaceChildren();
+    const shown = queuedPhotos();
+    for (const id of shown) {
+        const record = reviews[id];
+        const button = document.createElement('button');
+        const tag = document.createElement('span');
+        button.append(entries[id].source, document.createElement('br'), tag);
+        tag.className = 'statusLabel';
+        const priority = entries[id].priority >= 25 && record?.status !== 'approved';
+        const tier = entries[id].reviewTier;
+        tag.textContent = (statuses[record?.status] || names[0]) + (priority ? ' · Check labels' :
+            tier === 'quick approval' && record?.status !== 'approved' ? ' · Quick check' : '');
+        if (priority) button.title = entries[id].reasons.join(' · ');
+        button.classList.toggle('active', id === item?.id);
+        button.onclick = () => { if (id !== item.id && canLeave()) openPhoto(id); };
+        queue.append(button);
+    }
+    if (!shown.length) queue.textContent = 'No photos in this view.';
+    const remaining = batch.photos.filter(id => reviews[id]?.status !== 'approved').length;
+    const flagged = batch.photos.filter(id => reviews[id]?.status === 'flagged').length;
+    $('batchProgress').textContent = remaining + ' of ' + batch.photos.length + ' remaining · ' + flagged + ' flagged';
+    $('prev').disabled = saving || adjacentPhoto(-1) === undefined;
+    $('next').disabled = saving || adjacentPhoto(1) === undefined;
+}
+
+// Select a source export and either restore saved edits or load its supplied boxes.
+function loadVariant(index, record) {
+    variant = index;
+    const photo = item.variants[index];
+    turns = record?.turns ?? photo.turns;
+    boxes = record ? clone(record.boxes) : photo.boxes.map(box => rotated(box, turns));
+    selected = -1;
+    $('clean').checked = record?.status === 'approved' && !boxes.length;
+    $('variant').value = index;
+    $('showProposals').checked = false;
+    $('hideBoxes').checked = $('targetSplit').value !== 'train' && record?.status !== 'approved';
+    zoom = 1;
+    drawPhoto();
+}
+
+// Open one named photo, with its separate reviewer record.
+function openPhoto(id) {
+    item = entries[id];
+    current = batch.photos.indexOf(id);
+    const record = reviews[id];
+    $('title').textContent = '#' + id + '  ' + item.source;
+    $('reviewer').value = record?.reviewer || localStorage.getItem('bookReviewInitials') || '';
+    $('book').value = record?.bookId || '';
+    $('targetSplit').value = record?.targetSplit ?? item.split;
+    $('targetSplit').disabled = Boolean(manifest.preserveSplits);
+    $('note').value = record?.note || '';
+    $('variant').replaceChildren(...item.variants.map((v,i) => option(i,
+        (i === 0 ? 'Preferred · ' : 'Alternate · ') + v.width + ' × ' + v.height)));
+    loadVariant(record?.variant ?? 0, record);
+    setMode('select');
+    dirty = false;
+    drawQueue();
+    status(record ? statuses[record.status] + ' · saved' : 'Check orientation, boxes, classes, and missed defects.');
+}
+
+// Update the source image and the evidence about its alignment.
+function drawPhoto() {
+    const photo = item.variants[variant];
+    $('photo').src = '/photo/' + item.id + '/' + variant + '/' + turns;
+    $('photo').style.aspectRatio = turns % 2 ? photo.height + '/' + photo.width : photo.width + '/' + photo.height;
+    $('frame').style.width = zoom * 100 + '%';
+    const prefix = $('targetSplit').value === 'train' ? 'Training' : $('targetSplit').value === 'val' ? 'Validation · independent label review' : 'Test · independent label review';
+    $('photoInfo').textContent = [prefix, photo.reviewNote, ...item.reasons].filter(Boolean).join(' · ');
+    const check = item.alignment;
+    $('proposalInfo').textContent = check
+        ? 'Held-out feature matches ' + check.checkInliers + '/' + check.checkTotal + '. Verify each dashed box on the photo before using it.'
+        : 'No verified transfer for this photo.';
+    $('proposalChoice').replaceChildren(...photo.proposals.map((b,i) => option(i, (i+1) + ' · ' + manifest.classes[b.classId])));
+    $('copyProposal').disabled = !photo.proposals.length;
+    $('showProposals').disabled = !photo.proposals.length;
+    drawBoxes();
+    updateBoxControls();
+}
+
+// Draw boxes in the oriented image's normalized coordinates at any zoom.
+function drawBoxes() {
+    const layer = $('layer');
+    layer.replaceChildren();
+    if ($('hideBoxes').checked) return;
+    const make = (box, index, proposal) => {
+        const [l,t,r,b] = box.xyxy;
+        const node = document.createElement('div');
+        node.className = 'box' + (proposal ? ' proposal' : index === selected ? ' selected' : index === -1 ? ' tagPreview' : '');
+        node.style.setProperty('--color', proposal ? '#f5f390' : manifest.colors[box.classId]);
+        Object.assign(node.style, {left: l*100+'%', top: t*100+'%', width: (r-l)*100+'%', height: (b-t)*100+'%'});
+        if (!proposal && index >= 0) node.dataset.box = index;
+        const label = document.createElement('span');
+        label.className = 'tag';
+        label.textContent = (proposal ? 'P' + (index+1) : index+1) + ' ' + manifest.classes[box.classId];
+        node.append(label);
+        if (!proposal && index === selected) {
+            for (const corner of ['tl','tr','bl','br']) {
+                const grip = document.createElement('span');
+                grip.className = 'grip ' + corner;
+                grip.dataset.handle = corner;
+                node.append(grip);
+            }
+        }
+        layer.append(node);
+    };
+    boxes.forEach((box,i) => make(box,i,false));
+    if ($('showProposals').checked) {
+        item.variants[variant].proposals.forEach((box,i) => make(rotated(box,turns),i,true));
+    }
+    if (drag?.preview) make(drag.preview, -1, false);
+}
+
+// Keep the box picker, class, and clean-image control consistent with the canvas.
+function updateBoxControls() {
+    $('boxChoice').replaceChildren(option(-1,'Select a box'),
+        ...boxes.map((b,i) => option(i, (i+1) + ' · ' + manifest.classes[b.classId])));
+    $('boxChoice').value = selected;
+    $('remove').disabled = selected < 0;
+    if (selected >= 0) $('classChoice').value = boxes[selected].classId;
+    $('cleanLabel').hidden = boxes.length > 0;
+}
+
+// Switch between drawing and selecting.
+function setMode(next) {
+    mode = next;
+    $('selectMode').classList.toggle('active', mode === 'select');
+    $('addMode').classList.toggle('active', mode === 'add');
+    $('layer').classList.toggle('add', mode === 'add');
+}
+
+// Return a pointer position in normalized image coordinates.
+function point(e) {
+    const rect = $('layer').getBoundingClientRect();
+    return [clamp((e.clientX-rect.left)/rect.width), clamp((e.clientY-rect.top)/rect.height)];
+}
+const clamp = x => Math.max(0, Math.min(1, x));
+
+$('layer').onpointerdown = e => {
+    if (!item || e.button !== 0 || saving || $('hideBoxes').checked) return;
+    const p = point(e);
+    if (mode === 'add') {
+        drag = {start: p, preview: null};
+    } else {
+        const target = e.target.closest('[data-box]');
+        selected = target ? Number(target.dataset.box) : -1;
+        updateBoxControls();
+        if (selected < 0) { drawBoxes(); return; }
+        drag = {start: p, original: [...boxes[selected].xyxy], handle: e.target.dataset.handle};
+    }
+    $('layer').setPointerCapture(e.pointerId);
+    drawBoxes();
+};
+$('layer').onpointermove = e => {
+    if (!drag) return;
+    const [x,y] = point(e), [sx,sy] = drag.start;
+    if (!drag.original) {
+        drag.preview = {classId: Number($('classChoice').value), xyxy: [Math.min(x,sx),Math.min(y,sy),Math.max(x,sx),Math.max(y,sy)]};
+    } else {
+        let [l,t,r,b] = drag.original;
+        const h = drag.handle;
+        const min = 0.00001;
+        if (h) {
+            if (h.includes('l')) l=Math.min(r-min,x); else r=Math.max(l+min,x);
+            if (h.includes('t')) t=Math.min(b-min,y); else b=Math.max(t+min,y);
+        } else {
+            const dx = Math.min(1-r,Math.max(-l,x-sx)), dy = Math.min(1-b,Math.max(-t,y-sy));
+            l+=dx; r+=dx; t+=dy; b+=dy;
+        }
+        boxes[selected].xyxy=[l,t,r,b].map(clamp);
+        dirty = true;
+    }
+    drawBoxes();
+};
+$('layer').onpointerup = () => {
+    if (!drag) return;
+    const box = drag.preview;
+    if (box && box.xyxy[2]-box.xyxy[0] > .0002 && box.xyxy[3]-box.xyxy[1] > .0002) {
+        boxes.push(box);
+        selected = boxes.length - 1;
+        $('clean').checked = false;
+        dirty = true;
+        setMode('select');
+    }
+    drag = null;
+    drawBoxes();
+    updateBoxControls();
+};
+$('layer').onpointercancel = () => { drag = null; drawBoxes(); };
+
+$('photo').onload = drawBoxes;
+$('photo').onerror = () => status('The source photo could not be loaded.',true);
+$('selectMode').onclick = () => setMode('select');
+$('addMode').onclick = () => { $('hideBoxes').checked = false; setMode('add'); drawBoxes(); };
+$('hideBoxes').onchange = drawBoxes;
+$('showProposals').onchange = drawBoxes;
+$('zoomIn').onclick = () => { zoom = Math.min(zoom * 1.5, 6); $('frame').style.width = zoom * 100 + '%'; };
+$('zoomOut').onclick = () => { zoom = Math.max(zoom / 1.5, 1); $('frame').style.width = zoom * 100 + '%'; };
+$('zoomReset').onclick = () => { zoom = 1; $('frame').style.width = '100%'; };
+$('rotate').onclick = () => {
+    if (saving) return;
+    turns = (turns+1)%4;
+    boxes = boxes.map(box => rotated(box));
+    dirty = true;
+    drawPhoto();
+};
+$('boxChoice').onchange = () => { selected = Number($('boxChoice').value); updateBoxControls(); drawBoxes(); };
+$('classChoice').onchange = () => {
+    if (selected < 0 || mode === 'add') return;
+    boxes[selected].classId = Number($('classChoice').value);
+    dirty = true;
+    drawBoxes();
+    updateBoxControls();
+};
+$('remove').onclick = () => {
+    if (selected < 0 || saving) return;
+    boxes.splice(selected,1);
+    selected = -1;
+    dirty = true;
+    drawBoxes();
+    updateBoxControls();
+};
+$('copyProposal').onclick = () => {
+    const original = item.variants[variant].proposals[Number($('proposalChoice').value)];
+    if (!original || saving) return;
+    boxes.push(rotated(original,turns));
+    selected = boxes.length-1;
+    $('clean').checked=false;
+    dirty=true;
+    drawBoxes();
+    updateBoxControls();
+};
+$('variant').onchange = () => {
+    if (!canLeave()) { $('variant').value = variant; return; }
+    const index = Number($('variant').value);
+    const record = reviews[item.id];
+    loadVariant(index, record?.variant === index ? record : null);
+    dirty = true;
+};
+$('targetSplit').onchange = () => {
+    dirty = true;
+    $('hideBoxes').checked = $('targetSplit').value !== 'train';
+    drawPhoto();
+};
+$('batch').onchange = () => {
+    if (!canLeave()) { $('batch').value = batch.name; return; }
+    batch = manifest.batches.find(b => b.name === $('batch').value);
+    openPhoto(queuedPhotos()[0] ?? batch.photos[0]);
+};
+$('queueFilter').onchange = () => {
+    const shown = queuedPhotos();
+    if (shown.length && !shown.includes(item.id) && !dirty && !saving) openPhoto(shown[0]);
+    else drawQueue();
+};
+$('prev').onclick = () => { const id = adjacentPhoto(-1); if (id !== undefined && canLeave()) openPhoto(id); };
+$('next').onclick = () => { const id = adjacentPhoto(1); if (id !== undefined && canLeave()) openPhoto(id); };
+for (const id of ['reviewer','book','note','clean']) $(id).oninput = () => { dirty=true; };
+window.onbeforeunload = e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } };
+
+// Save the selected action and advance only when the server confirms approval.
+async function save(action) {
+    if (saving || !item) return;
+    const record = {
+        id: item.id, revision: reviews[item.id]?.revision ?? 0,
+        status: action, variant, turns, boxes, reviewer: $('reviewer').value,
+        bookId: $('book').value, note: $('note').value, confirmedClean: $('clean').checked,
+        targetSplit: $('targetSplit').value
+    };
+    saving = true;
+    controls.forEach(id => $(id).disabled = true);
+    try {
+        reviews[item.id] = await request('/reviews', {
+            method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(record)
+        });
+        localStorage.setItem('bookReviewInitials',record.reviewer.trim());
+        dirty = false;
+        const next = adjacentPhoto(1) ?? queuedPhotos().find(id => id !== item.id);
+        if (action === 'approved' && next !== undefined) openPhoto(next);
+        else drawQueue();
+        status(statuses[action] + ' · saved');
+    } catch (error) {
+        status(error.message,true);
+    } finally {
+        saving = false;
+        controls.forEach(id => $(id).disabled = false);
+        $('targetSplit').disabled = Boolean(manifest.preserveSplits);
+        drawQueue();
+    }
+}
+$('draft').onclick = () => save('draft');
+$('flag').onclick = () => save('flagged');
+$('approve').onclick = () => save('approved');
+
+// Load the batch list, class legend, and saved progress.
+async function start() {
+    try {
+        [manifest,reviews] = await Promise.all([request('/manifest'),request('/reviews')]);
+        entries = Object.fromEntries(manifest.entries.map(entry => [entry.id,entry]));
+        if (manifest.preserveSplits) $('queueFilter').append(option('quick','Quick approvals'),option('inspect','Check labels'));
+        const query = new URLSearchParams(window.location.search);
+        const requestedQueue = query.get('queue');
+        if ([...$('queueFilter').options].some(o => o.value === requestedQueue)) $('queueFilter').value = requestedQueue;
+        $('batch').replaceChildren(...manifest.batches.map(b => option(b.name, b.name + ' · ' + b.photos.length + ' photos')));
+        $('classChoice').replaceChildren(...manifest.classes.map((label,i) => option(i,label)));
+        for (let i=0;i<manifest.classes.length;i++) {
+            const tag = document.createElement('span');
+            tag.textContent = manifest.classes[i];
+            tag.style.color = manifest.colors[i];
+            $('legend').append(tag);
+        }
+        const requestedBatch = query.get('batch');
+        batch = manifest.batches.find(entry => entry.name === requestedBatch) || manifest.batches[0];
+        $('batch').value = batch.name;
+        openPhoto(queuedPhotos()[0] ?? batch.photos[0]);
+    } catch (error) {
+        status(error.message,true);
+    }
+}
+start();
+</script>
+</body>
+</html>
+

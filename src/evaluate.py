@@ -22,7 +22,7 @@ from src.train import pickDevice
 
 metricNames = ("precision", "recall", "map50", "map50_95")
 # Keep weak predictions so YOLO can build the full precision-recall curve.
-minConfidence = 0.001
+defaultConfidence = 0.001
 nmsIou = 0.7
 
 
@@ -99,7 +99,7 @@ def evaluate(args: argparse.Namespace) -> tuple[Path, dict]:
         batch=args.batch,
         device=device,
         workers=0,
-        conf=minConfidence,
+        conf=args.conf,
         iou=nmsIou,
         plots=True,
         project=str(output.parent),
@@ -147,7 +147,7 @@ def evaluate(args: argparse.Namespace) -> tuple[Path, dict]:
             "image_size": args.imgsz,
             "batch_size": args.batch,
             "device": device,
-            "confidence": minConfidence,
+            "confidence": args.conf,
             "nms_iou": nmsIou,
             "ultralytics_version": yoloVersion,
         },
@@ -172,12 +172,15 @@ def main() -> int:
     parser.add_argument("--batch", type=int, default=defaults["batch_size"])
     parser.add_argument("--device", default=str(defaults["device"]))
     parser.add_argument("--split", choices=("val", "test"), default="test")
+    parser.add_argument("--conf", type=float, default=defaultConfidence, help="Minimum confidence from 0 to 1.")
     parser.add_argument("--output-dir", dest="outputDir", metavar="OUTPUT_DIR", type=Path)
     args = parser.parse_args()
     if args.outputDir is None:
         args.outputDir = projectRoot / config["dataset"]["reports_dir"] / f"baseline-{args.split}"
     if args.batch < 1 or args.imgsz < 32 or args.imgsz % 32:
         parser.error("Batch must be positive and image size must be a positive multiple of 32.")
+    if not 0 <= args.conf <= 1:
+        parser.error("Confidence must be between 0 and 1.")
     try:
         output, summary = evaluate(args)
     except (DatasetError, OSError, UnicodeError, RuntimeError, ModuleNotFoundError) as error:

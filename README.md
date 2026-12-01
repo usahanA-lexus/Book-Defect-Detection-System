@@ -124,11 +124,94 @@ The script prints a folder under `outputs/reports`. Open these files to read the
 - `evaluation.json` has the overall scores.
 - `per_class.csv` shows which defects the model finds well and which it misses.
 - `confusion_matrix.png` shows true labels in the columns and model predictions in the rows. The bottom `background` row shows labeled damage the model missed.
-- `per_image_errors.csv` gives examples to look up by filename. Its counts use a low confidence cutoff so the evaluation can include weak detections.
+- `per_image_errors.csv` shows false detections and missed defects by filename. The default confidence cutoff is `0.001`, so the report includes weak detections.
 
 **Precision** tells you how often the model’s detections are correct. **Recall** tells you how much of the labeled damage it finds. **mAP** summarizes how well it detects and locates damage across confidence levels.
 
+~~~powershell
+# Try a higher confidence cutoff and save it in a separate report folder.
+.\.venv\Scripts\python.exe -m src.evaluate --conf 0.25 --output-dir outputs/reports/confidence-comparison/model-a-025
+~~~
+
 For another run, use `--weights` to point to that run’s `best.pt`. To score validation images, pass `--split val`. For a fair comparison, use the same dataset, split, and image size for both checkpoints and give each one its own `--output-dir`.
+
+## Review the smaller curated dataset
+
+The curated queue keeps 100 training, 30 validation, and 30 test source photos in their original splits. It carries forward approved labels as supported by the quality checks. See the [curation report](outputs/reports/curated-review-v1/report.md) for the class counts and review flags.
+
+```powershell
+.\.venv\Scripts\python.exe -m src.annotation_review serve --review-dir outputs/reports/curated-review-v1 --port 8767
+```
+
+Open [curated validation review](http://127.0.0.1:8767/?batch=val-01). Select **Quick approvals** to work through photos that passed the automated checks, or **Check labels** for photos with specific issues. After checking the entire photo, use **Approve and next** to save it as a whole. For corrections, select or resize an existing box, delete it, or use **Draw box** to add a missing defect. Use **Flag** for uncertain labels.
+
+Validation and test open with boxes hidden so you can inspect the photo first. Reveal the saved boxes and compare them with the visible defects. Enter a consistent **Physical book ID** when you can identify the copy. If you find the same book across splits, flag the photos so we can replace a conflicting view before freezing.
+
+After all curated photos are approved, freeze and verify the curated version. `data.yaml` includes train and validation. `evaluation.yaml` also points to the separate, hashed test folder.
+
+```powershell
+.\.venv\Scripts\python.exe -m src.annotation_review freeze --review-dir outputs/reports/curated-review-v1 --output datasets/processed/baseline_curated_v1
+.\.venv\Scripts\python.exe -m src.annotation_review verify --output datasets/processed/baseline_curated_v1
+```
+
+Use the [curated experiment settings](outputs/reports/curated-review-v1/report.md) for the next A1/A2 comparison after approval.
+
+## Review the original baseline queue
+
+Start the local editor from the project folder. Leave this PowerShell window open while you review.
+
+```powershell
+.\.venv\Scripts\python.exe -m src.annotation_review serve
+```
+
+Open [the annotation reviewer](http://127.0.0.1:8765/) and select **train-01**. The [first contact sheet](outputs/reports/annotation-review/train-01-sheet-1.jpg) shows the starting boxes on the first eight photos. To build the queue on a fresh checkout with the prepared dataset, run `python -m src.annotation_review prepare` in the project environment before starting the editor.
+
+1. Enter your name or initials. Check the photo orientation and use **Rotate 90°** if needed. The editor starts with the largest export. Compare the alternate if the preferred photo is blurrier or cropped, or if the labels seem displaced.
+2. Choose **Select or move** and click a box. Drag the box to move it or drag a corner to resize it. Change its class in **Defect class** or use **Delete selected box**. Choose **Draw box**, pick a class, and drag over a visible defect to add it. Use **+** to inspect small details.
+3. **Show transferred proposals** displays dashed boxes from a feature-aligned alternate. Use **Use selected proposal** only when the box lands on the visible defect. Delete any displaced box that the proposal replaces. Reader-added handwriting, highlighting, and underlining use `annotations`.
+4. Use **Approve and next** after checking the entire photo. Use **Flag** with a note for uncertain labels, or **Save draft** to return later. Add the same physical-book ID to views of the same copy. If a book spans splits, agree on its final split and set that split for every view before freezing.
+5. Work through the **val** and **test** batches as independent label reviews. Inspect each photo with boxes hidden first, then reveal the supplied labels and correct them using the photo. The editor uses only the source photos and labels. It saves decisions in `outputs/reports/annotation-review/reviews.json`.
+
+Open [val-01](http://127.0.0.1:8765/?batch=val-01) to start independent validation review. **Needs review** hides approved photos and **Approve and next** advances to a pending photo. Use **Flagged** to revisit uncertain labels. Review a clear photo with a quick scan for missed damage, and spend extra time on the priority photos and edge defects. The [remaining held-out batch](http://127.0.0.1:8765/?batch=test-02) is available separately.
+
+After all decisions have been approved and the split assignments agreed, freeze a new version and check its file hashes.
+
+```powershell
+.\.venv\Scripts\python.exe -m src.annotation_review freeze --output datasets/processed/baseline_corrected_v1
+.\.venv\Scripts\python.exe -m src.annotation_review verify --output datasets/processed/baseline_corrected_v1
+```
+
+`freeze.json` records counts by split and class, book IDs that still need identification as a count, and the approved image and label hashes. Both training experiments use `data.yaml`. Evaluation uses `evaluation.yaml`, which also points to the separate `heldout` test folder. The [experimental improvement plan](outputs/reports/baseline-improvement/experimental-improvement-plan.md) describes the A1 and A2 settings and comparison metrics.
+
+## Detect defects on the full photo
+
+Use a new output folder. Add `--book-filter` to verify a book outline before filtering predictions.
+
+```powershell
+.\.venv\Scripts\python.exe -m src.detect_book_defects --image "path\to\photo.jpg" --output-dir outputs/reports/book-detection --book-filter
+```
+
+If a yellow outline fits the visible book, press **A**. Otherwise click the four corners and press **Enter**. **R** clears your clicks. **Esc** runs the original full-frame detection. The tool always saves `original-detections.jpg`. A confirmed selection also produces `book-boundary.jpg` and `filtered-detections.jpg`, both at the original photo dimensions. Cyan shows the accepted outline, and the green line shows the edge buffer. `predictions.json` records which predictions the filter kept.
+
+To try the filter with A2, add `--weights models/baseline/curated-a2-960/baseline/weights/best.pt --imgsz 960`. The validation filter comparison accepts the same options.
+
+After the independent validation reviews are approved, score both settings from the same full-frame predictions at 0.001 and 0.25. The command saves each confirmed or skipped corner decision so it can resume. Its results include any lost matches for chips, creases, and tears along the book edge.
+
+```powershell
+.\.venv\Scripts\python.exe -m src.evaluate_book_filter --select-boundaries --output-dir outputs/reports/book-filter-validation
+```
+
+## Try a separate crop experiment
+
+Give the tool a photo and a new output folder. Use `--labels` with the original YOLO label file to save a transformed training copy. `--straighten` corrects perspective and `--size 960` optionally caps the longer side. The crop keeps a margin around the edges and writes `crop.json` with any labels that need another look.
+
+```powershell
+.\.venv\Scripts\python.exe -m src.book_region --image "path\to\photo.jpg" --output-dir outputs/reports/book-crop-example
+```
+
+If a yellow outline fits the visible book, press **A** to confirm it. Otherwise click the four corners and press **Enter**. Press **R** to clear your clicks or **Esc** to skip. Choose the corners of the visible cover or page and leave the small crop margin for edge damage.
+
+Add `--weights models/baseline/baseline/weights/best.pt` to test cropped inference. Keep the training source photos at full resolution for A1 and A2. See the [localization pilot report](outputs/reports/book-localization/report.md) for results on reviewed photos.
 
 ## 6. Collect comic photos for Model B
 

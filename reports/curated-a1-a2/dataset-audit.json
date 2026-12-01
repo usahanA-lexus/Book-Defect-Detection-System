@@ -1,0 +1,138 @@
+{
+  "dataset_version": "baseline_curated_v1",
+  "review_sha256": "01efaca067d621eeb088996433b166ea120976ae590a5e3f63f41187c39d893c",
+  "splits": {
+    "train": {
+      "images": 100,
+      "negative_images": 31,
+      "boxes": 254,
+      "short_side_under_8px": 3,
+      "classes": {
+        "annotations": {
+          "images": 13,
+          "boxes": 52
+        },
+        "chip": {
+          "images": 22,
+          "boxes": 35
+        },
+        "crease": {
+          "images": 22,
+          "boxes": 36
+        },
+        "mark": {
+          "images": 9,
+          "boxes": 17
+        },
+        "nick": {
+          "images": 2,
+          "boxes": 2
+        },
+        "spot": {
+          "images": 21,
+          "boxes": 65
+        },
+        "stain": {
+          "images": 15,
+          "boxes": 31
+        },
+        "tear": {
+          "images": 11,
+          "boxes": 16
+        }
+      }
+    },
+    "val": {
+      "images": 30,
+      "negative_images": 7,
+      "boxes": 98,
+      "short_side_under_8px": 1,
+      "classes": {
+        "annotations": {
+          "images": 4,
+          "boxes": 7
+        },
+        "chip": {
+          "images": 12,
+          "boxes": 30
+        },
+        "crease": {
+          "images": 5,
+          "boxes": 8
+        },
+        "mark": {
+          "images": 7,
+          "boxes": 15
+        },
+        "nick": {
+          "images": 2,
+          "boxes": 2
+        },
+        "spot": {
+          "images": 10,
+          "boxes": 19
+        },
+        "stain": {
+          "images": 7,
+          "boxes": 10
+        },
+        "tear": {
+          "images": 5,
+          "boxes": 7
+        }
+      }
+    },
+    "test": {
+      "images": 30,
+      "negative_images": 2,
+      "boxes": 111,
+      "short_side_under_8px": 3,
+      "classes": {
+        "annotations": {
+          "images": 3,
+          "boxes": 6
+        },
+        "chip": {
+          "images": 13,
+          "boxes": 25
+        },
+        "crease": {
+          "images": 15,
+          "boxes": 34
+        },
+        "mark": {
+          "images": 4,
+          "boxes": 7
+        },
+        "nick": {
+          "images": 1,
+          "boxes": 1
+        },
+        "spot": {
+          "images": 6,
+          "boxes": 12
+        },
+        "stain": {
+          "images": 9,
+          "boxes": 16
+        },
+        "tear": {
+          "images": 2,
+          "boxes": 10
+        }
+      }
+    }
+  },
+  "invalid_annotations": [],
+  "overlap": {
+    "verifiedPhotoMatches": [],
+    "unresolvedCrossSplitHashCandidates": [],
+    "possibleSharedBookTitles": []
+  },
+  "excluded_photo_ids": [],
+  "book_id_conflicts": {},
+  "known_title_conflicts": {},
+  "identified_book_ids": 0,
+  "identified_title_groups": 21,
+  "freeze_sha256": "b2bec09521657cb2a85d31b0725199b19e878e794732ad96dcc9280f64074953"
+}
