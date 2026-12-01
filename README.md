@@ -147,6 +147,16 @@ Add `--prepare-only` to build and audit the new dataset without training. The au
 
 Add `--five-class` to run the separate taxonomy experiment on the same expanded training photos. It scores both models on the mapped validation labels and saves the comparison under `outputs/reports/expanded-five-v1`.
 
+## Compare physical damage at full frame and in tiles
+
+Run the one-class experiment on the expanded photos and the original validation boxes:
+
+```powershell
+.\.venv\Scripts\python.exe -m src.physical_damage
+```
+
+Use `--prepare-only` to verify the two derived datasets without training. B1 uses full images. B2 uses overlapping crops with larger context views for long defects. The validation comparison restores tile detections to the source coordinates and saves results under `outputs/reports/physical-b1-b2`.
+
 ## Review the smaller curated dataset
 
 The curated queue keeps 100 training, 30 validation, and 30 test source photos in their original splits. It carries forward approved labels as supported by the quality checks. See the [curation report](outputs/reports/curated-review-v1/report.md) for the class counts and review flags.

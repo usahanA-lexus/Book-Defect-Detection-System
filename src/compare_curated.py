@@ -393,7 +393,7 @@ def scoreTaxonomy(datasetPath, weights, sourceNames, mapping, names, device, out
 
 
 # Show ground truth and both predictions on the same full-size validation photographs.
-def drawTaxonomyExamples(datasetPath, old, new, names, output):
+def drawTaxonomyExamples(datasetPath, old, new, names, output, *, titles=None):
     from PIL import Image, ImageDraw, ImageFont
 
     _, photos, _ = evalData(datasetPath, "val")
@@ -411,7 +411,8 @@ def drawTaxonomyExamples(datasetPath, old, new, names, output):
     draw = ImageDraw.Draw(canvas)
     title = ImageFont.load_default(size=17)
     detail = ImageFont.load_default(size=13)
-    for i, name in enumerate(("Ground truth", "Eight-class predictions remapped", "Five-class predictions")):
+    headings = titles or ("Ground truth", "Eight-class predictions remapped", "Five-class predictions")
+    for i, name in enumerate(headings):
         draw.text((panelW * i + 12, 6), name, font=title, fill="#162d42")
     palette = ("#f888f0", "#82ffbf", "#77def9", "#ffee86", "#ffae80")
     for row, (before, after) in enumerate(selected):
@@ -430,6 +431,13 @@ def drawTaxonomyExamples(datasetPath, old, new, names, output):
                 bounds = (x + left * scaleX, y + 20 + top * scaleY, x + right * scaleX, y + 20 + bottom * scaleY)
                 color = palette[r["class"]]
                 draw.rectangle(bounds, outline=color, width=2)
+                if len(names) == 1:
+                    if "score" in r:
+                        scoreText = f"{r['score']:.2f}"
+                        textX = min(bounds[0], x + preview.width - draw.textlength(scoreText, font=detail))
+                        draw.text((textX, max(y + 20, bounds[1] - 13)), scoreText, fill=color, font=detail,
+                                  stroke_width=2, stroke_fill="black")
+                    continue
                 label = names[r["class"]]
                 if "score" in r:
                     label += f" {r['score']:.2f}"
