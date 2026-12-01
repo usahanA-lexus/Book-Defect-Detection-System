@@ -1,0 +1,18 @@
+dataset:
+  source_url: https://universe.roboflow.com/damagecriteria/book-defect-detection-jtxgf
+  raw_dir: datasets/raw
+  baseline_source: datasets/raw/Book-Defect-Detection.v1i.yolov8
+  processed_dir: datasets/processed
+  comic_dir: datasets/comic_custom
+  reports_dir: outputs/reports
+  samples_per_class: 3
+
+baseline:
+  dataset: datasets/processed/baseline/data.yaml
+  weights: models/baseline/pretrained/yolov8n.pt
+  image_size: 640
+  batch_size: 8
+  device: auto
+  seed: 42
+  output_dir: models/baseline
+  excluded_classes: [barcode, label]

@@ -1,0 +1,10 @@
+torch==2.11.0
+torchvision==0.26.0
+ultralytics>=8.3,<9
+opencv-python>=4.10,<5
+numpy>=1.26,<3
+pandas>=2,<4
+matplotlib>=3.8,<4
+Pillow>=10,<13
+PyYAML>=6,<7
+streamlit>=1.40,<2

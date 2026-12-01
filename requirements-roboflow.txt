@@ -1,0 +1,2 @@
+# Install in .venv-roboflow. The SDK uses opencv-python-headless.
+roboflow>=1.1,<3
