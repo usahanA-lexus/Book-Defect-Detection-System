@@ -57,3 +57,13 @@ Both YOLOv8n runs used 100 approved training photos and 30 approved validation p
 | A2 at 960 px | 4.27% | 2.3326% | 2 / 5 / 96 | 6.74 min | 5.11 GiB |
 
 The validation mAP@50–95 rule selected A2 by 0.0014 percentage points. Neither run found any of the seven validation boxes under 16 px at confidence 0.25. Only A2 was evaluated on the 30 held-out test photos after selection. It scored 1.88% mAP@50 and 0.54% mAP@50–95, with 0 correct detections and 18 false positives at confidence 0.25. [Shared results](reports/curated-a1-a2/README.md) · [Per-class test results](reports/curated-a1-a2/heldout-per-class.csv)
+
+## Comic physical-damage experiments
+
+- B2 added high-resolution tile inference and optional outline filtering. The first comic pilot added 10 labeled photos with 22 damage boxes and 18 verified clean crops to the B2 training mix. The pilot found up to 3 of 8 held-out defects at confidence 0.001 on its original benchmark and found none at 0.05.
+- The 10-photo sanity test verified label loading and the tile coordinate round trip. Direct YOLO and the app each found 19 of 22 defects at confidence 0.05 on those training photos.
+- C2 repeated the comic positives five times. C3 emphasized native damage crops and used mild augmentation. The fresh COCO-pretrained YOLOv8n control used the C3 recipe. Each run trained for 45 epochs with 640-pixel inputs and used the same 30 held-out photos for comparison. The final test set remained sealed.
+- The final comparison decoded the original files through the app's image loader. C2 full-frame at confidence **0.278165** found **1 of 8** labeled defects and made **27 false detections** across 30 photos. Original B2 found **0 of 8** with **9 false detections** at the same cutoff and inference route. C2's mAP@50 was **0.47%**. All eight labeled defects came from one held-out issue. [B2 report](outputs/reports/physical-b1-b2/report.md) · [Comic pilot](outputs/reports/comic-pilot-v1/report.md) · [Controlled comparison](outputs/reports/comic-controlled-v1/report.md)
+- The app pins C2 as the demo default and displays the model, inference route, and default cutoff. The batch damage importer opens photos ready to draw, saves boxes as they are drawn, and keeps the original image bytes by physical issue. Detector suggestions remain separate from training labels.
+
+**Next.** Collect more clearly damaged comic photos from distinct physical issues. Use the damage importer and draw the visible defects. Keep future training photos separate from the two held-out issues.

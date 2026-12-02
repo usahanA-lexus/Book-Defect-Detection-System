@@ -3,7 +3,8 @@
 # Functions in this file
 # - orderCorners(), validateCorners(), findBook(), selectCorners(), cropBook()
 # - boxPolygon(), project(), overlapArea(), acceptsPrediction(), transformBoxes()
-# - bufferedOutline(), fullFrameBoundary(), openPhoto(), predictBoxes(), main()
+# - bufferedOutline(), fullFrameBoundary(), openPhoto(), predictBoxes()
+# - drawDetections(), savePreview(), main()
 
 import argparse
 from dataclasses import dataclass
@@ -14,7 +15,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from src.annotation_review import classes
+from src.annotation_review import classes, colors
 from src.dataset_inspection import Box, parseBox
 from src.preprocess import yoloRow
 
@@ -165,6 +166,40 @@ def selectCorners(image):
         cv2.destroyAllWindows()
 
 
+# Draw full-frame detections and an optional book outline on a copy of the input.
+def drawDetections(image, predictions, boundary=None, padded=None, *, classNames=classes, precision=2):
+    preview = image.copy()
+    line = max(2, round(max(image.shape[:2]) / 900))
+    font = max(0.5, line * 0.26)
+    if padded is not None:
+        cv2.polylines(preview, [np.rint(padded).astype(np.int32)], True, (125, 200, 55), line, cv2.LINE_AA)
+    if boundary is not None:
+        cv2.polylines(preview, [np.rint(boundary).astype(np.int32)], True, (255, 230, 45), line * 2, cv2.LINE_AA)
+        position = tuple(int(value) for value in np.rint(boundary[0]))
+        cv2.putText(preview, "Book boundary", (position[0], max(24 * line, position[1] - 4)),
+                    cv2.FONT_HERSHEY_SIMPLEX, font, (255, 230, 45), line, cv2.LINE_AA)
+    for p in reversed(predictions):
+        color = tuple(bytes.fromhex(colors[p["class"]][1:])[::-1])
+        outline = np.rint(p["original"]).astype(np.int32)
+        cv2.polylines(preview, [outline], True, color, line, cv2.LINE_AA)
+        x, y = (int(value) for value in outline[0])
+        label = f"{classNames[p['class']]} {p['confidence']:.{precision}f}"
+        (width, height), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, font, line)
+        y = max(height + 3 * line, y)
+        x = max(0, min(x, preview.shape[1] - width - 3 * line))
+        cv2.rectangle(preview, (x, y-height-3*line), (x+width+3*line, y), (28, 35, 42), -1)
+        cv2.putText(preview, label, (x+line, y-line), cv2.FONT_HERSHEY_SIMPLEX, font, color, line, cv2.LINE_AA)
+    return preview
+
+
+# Write a full-frame preview to a new result directory.
+def savePreview(path, image):
+    ok, payload = cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, 95])
+    if not ok:
+        raise RuntimeError(f"Could not encode {path.name}")
+    path.write_bytes(payload.tobytes())
+
+
 # Crop an explicitly accepted region and optionally straighten or resize it.
 def cropBook(image, corners, *, margin=0.035, straighten=False, maxSide=None, maskBackground=True):
     if not 0 <= margin <= 0.25 or (maxSide is not None and maxSide < 32):
@@ -176,7 +211,8 @@ def cropBook(image, corners, *, margin=0.035, straighten=False, maxSide=None, ma
         width = max(np.linalg.norm(b - a), np.linalg.norm(c - d))
         height = max(np.linalg.norm(d - a), np.linalg.norm(c - b))
         pad = round(min(width, height) * margin)
-        inner = np.float32([[pad, pad], [pad + width, pad], [pad + width, pad + height], [pad, pad + height]])
+        inner = np.array([[pad, pad], [pad + width, pad], [pad + width, pad + height], [pad, pad + height]],
+                         dtype=np.float32)
         forward = cv2.getPerspectiveTransform(corners, inner)
         size = (int(np.ceil(width)) + 2 * pad + 1, int(np.ceil(height)) + 2 * pad + 1)
     else:
@@ -184,11 +220,11 @@ def cropBook(image, corners, *, margin=0.035, straighten=False, maxSide=None, ma
         pad = round(float(min(span)) * margin)
         x, y = np.maximum(0, np.floor(corners.min(axis=0)) - pad).astype(int)
         right, bottom = np.minimum([w, h], np.ceil(corners.max(axis=0)) + pad + 1).astype(int)
-        forward = np.float64([[1, 0, -x], [0, 1, -y], [0, 0, 1]])
+        forward = np.array([[1, 0, -x], [0, 1, -y], [0, 0, 1]], dtype=np.float64)
         size = (int(right - x), int(bottom - y))
     if maxSide is not None and max(size) > maxSide:
         ratio = maxSide / max(size)
-        newSize = tuple(max(1, round(value * ratio)) for value in size)
+        newSize = (max(1, round(size[0] * ratio)), max(1, round(size[1] * ratio)))
         forward = np.diag([newSize[0] / size[0], newSize[1] / size[1], 1]) @ forward
         pad = round(pad * ratio)
         size = newSize
@@ -206,7 +242,7 @@ def cropBook(image, corners, *, margin=0.035, straighten=False, maxSide=None, ma
 # Convert an axis-aligned box to a convex polygon.
 def boxPolygon(box):
     left, top, right, bottom = box
-    return np.float32([[left, top], [right, top], [right, bottom], [left, bottom]])
+    return np.array([[left, top], [right, top], [right, bottom], [left, bottom]], dtype=np.float32)
 
 
 # Map points between the original, cropped, and resized image coordinates.
@@ -246,7 +282,8 @@ def transformBoxes(boxes, originalShape, region, *, minVisible=0.5):
         points = clipped.reshape(-1, 2)
         x, y = points.min(axis=0) / [cw, ch]
         r, b = points.max(axis=0) / [cw, ch]
-        kept.append(Box(box.classId, tuple(float(value) for value in np.clip([x, y, r, b], 0, 1))))
+        left, top, right, bottom = np.clip([x, y, r, b], 0, 1)
+        kept.append(Box(box.classId, (float(left), float(top), float(right), float(bottom))))
         if visible < 0.99:
             needsReview.append({"label": index, "status": "partial", "visibleFraction": round(visible, 3)})
     return kept, needsReview

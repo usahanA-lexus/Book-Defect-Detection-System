@@ -4,6 +4,28 @@ CS 559 at San Diego State University · Team Error 404 · Alexus Aguirre Arias a
 
 This project trains YOLOv8n to draw boxes around visible damage in photos of books and comics. Each box has a label, such as `crease` or `tear`.
 
+## Inspect a comic with your webcam
+
+From the project folder, launch the local comic inspection app:
+
+```powershell
+.\.venv\Scripts\python.exe -m src.detect_book_defects comic
+```
+
+Add an issue, start your camera, and allow camera access in the browser. The capture sequence goes from cover to back cover, spine, corners, and interior pages. **Take photo** saves the current view. Enable **Hands-free capture** to save a still, well-lit frame after you change the view. The app advances the view and queues an inspection after saving. You can also select a view and batch import photos from disk.
+
+The standard launch loads **C2 physical damage** in **full-frame** mode at **0.278165**. The app shows the model, route, and default confidence next to the editable confidence field. Alternate checkpoints require an explicit `--weights` path. You can change the cutoff and inspect again without retraining. The optional boundary filter uses a reliable cover outline or corners you save. Each issue, original photo, and inspection is saved locally under `datasets/comic_collection`.
+
+In **Annotated**, use the four feedback buttons on the highlighted prediction. **False alarm: printed artwork/text** confirms only the area inside that box. **Mark whole photo damage-free** is a separate confirmation. The app creates empty YOLO labels for verified clean crops and saves physical damage and reader-added annotations separately.
+
+The derived crops and manifests are under `datasets/comic_collection/.feedback_examples`, grouped by physical issue and photo. Small or conflicting crops are skipped. Feedback updates replace superseded examples. The manifests identify candidate data for a later issue-grouped experiment.
+
+Use **+** and **−** to zoom into a photo. Choose **Draw damage or annotation**, select the type, and drag a box on the image. **Delete photo** moves the photo, inspections, and derived crops to the local Trash. **Undo delete** restores the most recent photo deleted in the current session.
+
+Select a physical issue and click **Import damage photos** to add a batch. The first new photo opens ready to draw. Drag each box to save it immediately, then press **N** for the next photo or **P** for the previous one. For webcam photos, turn on **Training close-up** before capturing. Give new issues a title and issue number for split checks. The app keeps the full-resolution originals and uses your drawn boxes as the locations of the training defects.
+
+To run the comic experiments with an updated snapshot, use `python -m src.comic_training --revision r2` from the virtual environment. The existing runs and frozen validation photos stay in place. See `outputs/reports/comic-controlled-v1/report.md` for the initial diagnostic and comparison.
+
 ## 1. Set up Python on Windows
 
 Open this project folder in VS Code, then open a **PowerShell** terminal. Run the commands from the folder that contains `README.md` and `config.yaml`.
@@ -157,52 +179,7 @@ Run the one-class experiment on the expanded photos and the original validation 
 
 Use `--prepare-only` to verify the two derived datasets without training. B1 uses full images. B2 uses overlapping crops with larger context views for long defects. The validation comparison restores tile detections to the source coordinates and saves results under `outputs/reports/physical-b1-b2`.
 
-## Review the smaller curated dataset
-
-The curated queue keeps 100 training, 30 validation, and 30 test source photos in their original splits. It carries forward approved labels as supported by the quality checks. See the [curation report](outputs/reports/curated-review-v1/report.md) for the class counts and review flags.
-
-```powershell
-.\.venv\Scripts\python.exe -m src.annotation_review serve --review-dir outputs/reports/curated-review-v1 --port 8767
-```
-
-Open [curated validation review](http://127.0.0.1:8767/?batch=val-01). Select **Quick approvals** to work through photos that passed the automated checks, or **Check labels** for photos with specific issues. After checking the entire photo, use **Approve and next** to save it as a whole. For corrections, select or resize an existing box, delete it, or use **Draw box** to add a missing defect. Use **Flag** for uncertain labels.
-
-Validation and test open with boxes hidden so you can inspect the photo first. Reveal the saved boxes and compare them with the visible defects. Enter a consistent **Physical book ID** when you can identify the copy. If you find the same book across splits, flag the photos so we can replace a conflicting view before freezing.
-
-After all curated photos are approved, freeze and verify the curated version. `data.yaml` includes train and validation. `evaluation.yaml` also points to the separate, hashed test folder.
-
-```powershell
-.\.venv\Scripts\python.exe -m src.curate_dataset freeze
-```
-
-Use the [curated experiment settings](outputs/reports/curated-review-v1/report.md) for the next A1/A2 comparison after approval.
-
-## Review the original baseline queue
-
-Start the local editor from the project folder. Leave this PowerShell window open while you review.
-
-```powershell
-.\.venv\Scripts\python.exe -m src.annotation_review serve
-```
-
-Open [the annotation reviewer](http://127.0.0.1:8765/) and select **train-01**. The [first contact sheet](outputs/reports/annotation-review/train-01-sheet-1.jpg) shows the starting boxes on the first eight photos. To build the queue on a fresh checkout with the prepared dataset, run `python -m src.annotation_review prepare` in the project environment before starting the editor.
-
-1. Enter your name or initials. Check the photo orientation and use **Rotate 90°** if needed. The editor starts with the largest export. Compare the alternate if the preferred photo is blurrier or cropped, or if the labels seem displaced.
-2. Choose **Select or move** and click a box. Drag the box to move it or drag a corner to resize it. Change its class in **Defect class** or use **Delete selected box**. Choose **Draw box**, pick a class, and drag over a visible defect to add it. Use **+** to inspect small details.
-3. **Show transferred proposals** displays dashed boxes from a feature-aligned alternate. Use **Use selected proposal** only when the box lands on the visible defect. Delete any displaced box that the proposal replaces. Reader-added handwriting, highlighting, and underlining use `annotations`.
-4. Use **Approve and next** after checking the entire photo. Use **Flag** with a note for uncertain labels, or **Save draft** to return later. Add the same physical-book ID to views of the same copy. If a book spans splits, agree on its final split and set that split for every view before freezing.
-5. Work through the **val** and **test** batches as independent label reviews. Inspect each photo with boxes hidden first, then reveal the supplied labels and correct them using the photo. The editor uses only the source photos and labels. It saves decisions in `outputs/reports/annotation-review/reviews.json`.
-
-Open [val-01](http://127.0.0.1:8765/?batch=val-01) to start independent validation review. **Needs review** hides approved photos and **Approve and next** advances to a pending photo. Use **Flagged** to revisit uncertain labels. Review a clear photo with a quick scan for missed damage, and spend extra time on the priority photos and edge defects. The [remaining held-out batch](http://127.0.0.1:8765/?batch=test-02) is available separately.
-
-After all decisions have been approved and the split assignments agreed, freeze a new version and check its file hashes.
-
-```powershell
-.\.venv\Scripts\python.exe -m src.annotation_review freeze --output datasets/processed/baseline_corrected_v1
-.\.venv\Scripts\python.exe -m src.annotation_review verify --output datasets/processed/baseline_corrected_v1
-```
-
-`freeze.json` records counts by split and class, book IDs that still need identification as a count, and the approved image and label hashes. Both training experiments use `data.yaml`. Evaluation uses `evaluation.yaml`, which also points to the separate `heldout` test folder. The [experimental improvement plan](outputs/reports/baseline-improvement/experimental-improvement-plan.md) describes the A1 and A2 settings and comparison metrics.
+The historical B3 boundary-filtering results remain in `outputs/reports/physical-b3`. The frozen general-book datasets remain available for reproducing their original experiments.
 
 ## Detect defects on the full photo
 

@@ -393,7 +393,7 @@ def scoreTaxonomy(datasetPath, weights, sourceNames, mapping, names, device, out
 
 
 # Show ground truth and both predictions on the same full-size validation photographs.
-def drawTaxonomyExamples(datasetPath, old, new, names, output, *, titles=None):
+def drawTaxonomyExamples(datasetPath, old, new, names, output, *, titles=None, cutoff=0.25, showFalseAlarms=False):
     from PIL import Image, ImageDraw, ImageFont
 
     _, photos, _ = evalData(datasetPath, "val")
@@ -401,10 +401,15 @@ def drawTaxonomyExamples(datasetPath, old, new, names, output, *, titles=None):
     comparable = list(zip(old["frames"], new["frames"]))
     # Include focused examples and a missed-defect example.
     selected = []
-    for best in (lambda pair: pair[0]["cutoffs"]["0.25"]["tp"], lambda pair: pair[1]["cutoffs"]["0.25"]["tp"],
-                 lambda pair: sum(p["cutoffs"]["0.25"]["fn"] for p in pair)):
+    key = str(cutoff)
+    for best in (lambda pair: pair[0]["cutoffs"][key]["tp"], lambda pair: pair[1]["cutoffs"][key]["tp"],
+                 lambda pair: sum(p["cutoffs"][key]["fn"] for p in pair)):
         _, pair = max(((best(p), p) for p in comparable if p not in selected), key=lambda item: item[0])
         selected.append(pair)
+    if showFalseAlarms:
+        clean = [pair for pair in comparable if pair not in selected and not pair[0]["targets"]]
+        if clean:
+            selected.append(max(clean, key=lambda pair: sum(p["cutoffs"][key]["fp"] for p in pair)))
 
     panelW, panelH = 410, 270
     canvas = Image.new("RGB", (panelW * 3, 32 + len(selected) * (panelH + 40)), "#f0f4f8")
@@ -423,7 +428,11 @@ def drawTaxonomyExamples(datasetPath, old, new, names, output, *, titles=None):
         scaleX, scaleY = preview.width / width, preview.height / height
         y = 34 + row * (panelH + 40)
         draw.text((12, y), before["image"], font=detail, fill="#162d42")
-        for col, regions in enumerate((before["targets"], before["predictions"], after["predictions"])):
+        predictions = (before["predictions"], after["predictions"])
+        if cutoff != 0.25:
+            predictions = tuple([{"class": 0, "xyxy": p["xyxy"], "score": p["confidence"]}
+                                 for p in frame["scored"] if p["confidence"] >= cutoff] for frame in (before, after))
+        for col, regions in enumerate((before["targets"], *predictions)):
             x = col * panelW + 8
             canvas.paste(preview, (x, y + 20))
             for r in regions:
@@ -433,7 +442,7 @@ def drawTaxonomyExamples(datasetPath, old, new, names, output, *, titles=None):
                 draw.rectangle(bounds, outline=color, width=2)
                 if len(names) == 1:
                     if "score" in r:
-                        scoreText = f"{r['score']:.2f}"
+                        scoreText = f"{r['score']:.3f}"
                         textX = min(bounds[0], x + preview.width - draw.textlength(scoreText, font=detail))
                         draw.text((textX, max(y + 20, bounds[1] - 13)), scoreText, fill=color, font=detail,
                                   stroke_width=2, stroke_fill="black")

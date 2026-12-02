@@ -4,7 +4,7 @@
 # Functions in this file
 # - sourcePhotos(), verifyStage(), prepareFull(), windows(), fullyInside(), trainingViews()
 # - tileLabel(), prepareTiles(), trainBinary(), inferenceViews(), detectSource()
-# - evaluateBinary(), auditProjectedSizes(), compareBinary(), writeBinaryReport(), main()
+# - evaluateBinary(), curve(), auditProjectedSizes(), compareBinary(), writeBinaryReport(), main()
 
 import argparse
 from collections import Counter
@@ -18,7 +18,7 @@ import numpy as np
 from PIL import Image
 
 from src.annotation_review import classes, loadJson, saveJson
-from src.book_region import openPhoto
+from src.book_region import acceptsPrediction, boxPolygon, openPhoto
 from src.compare_curated import drawTaxonomyExamples, percent, sizeLabels, taxonomyMatches
 from src.dataset_format import DatasetError, loadDataset, sha256File
 from src.dataset_inspection import Box, labelFor, parseBox, splitFiles
@@ -298,12 +298,13 @@ def inferenceViews(width, height, tiled):
 
 
 # Predict on native windows, translate detections to source space, and suppress cross-window duplicates.
-def detectSource(model, image, tiled, device):
+def detectSource(model, image, tiled, device, *, views=None, nmsIou=0.70, region=None):
     import torch
     from torchvision.ops import nms
 
     height, width = image.shape[:2]
-    views = inferenceViews(width, height, tiled)
+    if views is None:
+        views = inferenceViews(width, height, tiled)
     coordinates, probabilities = [], []
     for i in range(0, len(views), 8):
         batch = views[i:i + 8]
@@ -316,12 +317,18 @@ def detectSource(model, image, tiled, device):
             probabilities.append(result.boxes.conf.cpu())
     xy = torch.cat(coordinates)
     scores = torch.cat(probabilities)
-    active = nms(xy, scores, 0.70)[:300]
-    return xy[active], scores[active], len(views), len(xy)
+    raw = len(xy)
+    if region is not None:
+        book, padded = region
+        keep = torch.as_tensor([acceptsPrediction(boxPolygon(box), book, padded) for box in xy.tolist()], dtype=torch.bool)
+        xy, scores = xy[keep], scores[keep]
+    active = nms(xy, scores, nmsIou)[:300]
+    return xy[active], scores[active], len(views), raw
 
 
 # Score original validation boxes, retaining their former class only for diagnostic recall slices.
-def evaluateBinary(weights, validation, device, mode, tiled, details):
+def evaluateBinary(weights, validation, device, mode, tiled, details, *, predict=None, cutoffs=cutoffs,
+                   outputRoot=output, keepPredictions=False, classNames=classes, loadImage=None):
     import torch
     from ultralytics import YOLO
     from ultralytics.utils.metrics import ConfusionMatrix, ap_per_class, box_iou
@@ -331,7 +338,7 @@ def evaluateBinary(weights, validation, device, mode, tiled, details):
         raise DatasetError("Expected a one-class physical-damage checkpoint.")
     samples = []
     frames = []
-    truthClasses = [name for name in classes if name != "annotations"]
+    truthClasses = [name for name in classNames if name != "annotations"]
     slices = (*truthClasses, *sizeLabels)
     byCutoff = {str(c): Counter(tp=0, fp=0, fn=0) for c in cutoffs}
     bySlice = {str(c): {name: Counter(total=0, matched=0) for name in slices} for c in cutoffs}
@@ -340,39 +347,55 @@ def evaluateBinary(weights, validation, device, mode, tiled, details):
     windowCounts = []
     rawCount = 0
     mergedCount = 0
-    destination = output / mode
+    destination = outputRoot / mode
     destination.mkdir(parents=True, exist_ok=True)
     deviceId = pickDevice(device)
     confusion = ConfusionMatrix(names={0: binaryNames[0]}, task="detect")
-    warm = openPhoto(validation[0]["image"])
-    detectSource(model, warm, tiled, deviceId)
+    def readSource(source):
+        return openPhoto(source["image"]) if loadImage is None else loadImage(source)
+
+    def predictSource(image, source):
+        if predict is None:
+            return detectSource(model, image, tiled, deviceId)
+        return predict(model, image, deviceId, source)
+
+    predictSource(readSource(validation[0]), validation[0])
     for source in validation:
-        image = openPhoto(source["image"])
+        image = readSource(source)
         height, width = image.shape[:2]
         xyxy = np.array([b.xyxy for _, b in source["physical"]], dtype=np.float32).reshape(-1, 4)
         xyxy *= [width, height, width, height]
-        labels = [classes[b.classId] for _, b in source["physical"]]
+        labels = [classNames[b.classId] for _, b in source["physical"]]
         sizes = np.digitize(np.minimum(xyxy[:, 2] - xyxy[:, 0], xyxy[:, 3] - xyxy[:, 1])
                            * 640 / max(width, height), (8, 16, 32))
         if isinstance(deviceId, int):
             torch.cuda.synchronize(deviceId)
         started = perf_counter()
-        pred, confidence, views, raw = detectSource(model, image, tiled, deviceId)
+        pred, confidence, views, raw = predictSource(image, source)
         if isinstance(deviceId, int):
             torch.cuda.synchronize(deviceId)
-        elapsed.append((perf_counter() - started) * 1000)
+        inferenceMs = (perf_counter() - started) * 1000
+        elapsed.append(inferenceMs)
         windowCounts.append(views)
         rawCount += raw
         mergedCount += len(pred)
         overlap = box_iou(torch.from_numpy(xyxy), pred).numpy()
         pcls, gcls = np.zeros(len(pred), dtype=int), np.zeros(len(xyxy), dtype=int)
         matchMatrix = np.zeros((len(pred), len(apIous)), dtype=bool)
+        matchesAt50 = {}
         for j, iou in enumerate(apIous):
             matched = taxonomyMatches(overlap, pcls, gcls, iou, classAware=False)
             matchMatrix[list(matched), j] = True
+            if j == 0:
+                matchesAt50 = matched
         conf = confidence.numpy()
         samples.append((matchMatrix, conf, pcls, gcls))
-        frame = {"image": source["image"].name, "cutoffs": {}}
+        frame = {"image": source["image"].name, "cutoffs": {}, "inference_ms": inferenceMs, "windows": views}
+        if keepPredictions:
+            frame["scored"] = [
+                {"xyxy": box, "confidence": float(conf[i]), "matched_target": matchesAt50.get(i)}
+                for i, box in enumerate(pred.tolist())
+            ]
         for c in cutoffs:
             key = str(c)
             indices = np.flatnonzero(conf >= c)
@@ -413,6 +436,20 @@ def evaluateBinary(weights, validation, device, mode, tiled, details):
     }
     saveJson(destination / "evaluation.json", summary)
     return summary
+
+
+# Build confidence-ranked precision and recall, grouping detections scored at the same threshold.
+def curve(evaluation):
+    detections = [point for frame in evaluation["frames"] for point in frame["scored"]]
+    detections.sort(key=lambda point: -point["confidence"])
+    correct = 0
+    points = []
+    for index, point in enumerate(detections):
+        correct += point["matched_target"] is not None
+        if index + 1 == len(detections) or detections[index + 1]["confidence"] != point["confidence"]:
+            points.append({"confidence": point["confidence"], "tp": correct, "fp": index + 1 - correct,
+                           "precision": correct / (index + 1), "recall": correct / evaluation["targets"]})
+    return points
 
 
 # Measure how much input resolution the inference windows can provide for the approved boxes.

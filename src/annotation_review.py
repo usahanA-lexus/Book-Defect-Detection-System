@@ -1,23 +1,19 @@
-﻿"""Prepare, serve, and freeze a local review of the eight book-defect classes."""
+﻿"""Prepare, verify, and freeze a local review of the eight book-defect classes."""
 
 # Functions in this file
-# - loadJson(), saveJson(), readVariants(), carryReviewedBoxes(), prepare(), makeSheets()
-# - photoBytes(), saveReview(), freeze(), verifyFrozen(), serve(), main()
+# - loadJson(), requireJsonObject(), saveJson(), readVariants(), carryReviewedBoxes(), prepare(), makeSheets()
+# - freeze(), verifyFrozen(), main()
 
 import argparse
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
-from functools import lru_cache
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from io import BytesIO
 import json
 import math
 from pathlib import Path
 import shutil
 import sys
 from tempfile import NamedTemporaryFile, TemporaryDirectory
-from threading import Lock
-from urllib.parse import urlparse
+from typing import Any
 
 import cv2
 import numpy as np
@@ -36,8 +32,16 @@ splits = ("train", "val", "test")
 
 
 # Read a review file, or return the supplied default before work begins.
-def loadJson(path, default=None):
+def loadJson(path: Path, default: Any = None) -> Any:
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else default
+
+
+# Read a required object and report the file when it is missing or has the wrong shape.
+def requireJsonObject(path: Path) -> dict[str, Any]:
+    value = loadJson(path)
+    if not isinstance(value, dict):
+        raise DatasetError(f"Expected a JSON object at {path}")
+    return value
 
 
 # Replace a review file only after the complete new record has been written.
@@ -116,7 +120,7 @@ def prepare(source, work):
     work.mkdir(parents=True, exist_ok=True)
     entries = []
     cv2.setNumThreads(2)
-    detector = cv2.SIFT_create(nfeatures=650)
+    detector = cv2.SIFT.create(nfeatures=650)
     previous = loadJson(projectRoot / "outputs/reports/baseline-diagnostic/paired-label-audit.json", {})
     flagged = {
         (split, row["source"]): (row["left"], row["right"])
@@ -226,68 +230,9 @@ def makeSheets(work, manifest):
         sheet.save(work / f"{batch['name']}-sheet-{start // 8 + 1}.jpg", quality=92)
 
 
-# Deliver an oriented photo at full source resolution without writing over the original.
-@lru_cache(maxsize=8)
-def photoBytes(path, turns):
-    with Image.open(path) as original:
-        picture = original.convert("RGB").rotate(-90 * turns, expand=True)
-    result = BytesIO()
-    picture.save(result, format="JPEG", quality=100, subsampling=0)
-    return result.getvalue()
-
-
-# Validate a reviewer decision and detect concurrent edits to the same photo.
-def saveReview(path, entries, change, *, preserveSplits=False):
-    if type(change.get("id")) is not int or change["id"] not in entries:
-        raise DatasetError("Choose a photo in this review.")
-    key = str(change["id"])
-    records = loadJson(path, {})
-    if change.get("revision") != records.get(key, {}).get("revision", 0):
-        raise DatasetError("Someone saved this photo since you opened it. Refresh before editing.")
-    if change.get("status") not in ("draft", "flagged", "approved"):
-        raise DatasetError("Choose draft, flagged, or approved.")
-    if change.get("targetSplit") not in splits:
-        raise DatasetError("Choose a valid final split.")
-    if preserveSplits and change["targetSplit"] != entries[change["id"]]["split"]:
-        raise DatasetError("This curated comparison uses the original split for each photo.")
-    variant, turns = change.get("variant"), change.get("turns")
-    if type(variant) is not int or not 0 <= variant < len(entries[change["id"]]["variants"]):
-        raise DatasetError("Invalid photo export.")
-    if type(turns) is not int or not 0 <= turns <= 3:
-        raise DatasetError("Invalid photo rotation.")
-    for keyName in ("reviewer", "bookId", "note"):
-        if not isinstance(change.get(keyName), str) or len(change[keyName]) > 2000:
-            raise DatasetError(f"Invalid {keyName}.")
-        change[keyName] = change[keyName].strip()
-    if change["status"] in ("approved", "flagged") and not change["reviewer"]:
-        raise DatasetError("Enter your name or initials before approving or flagging.")
-    if change["status"] == "flagged" and not change["note"]:
-        raise DatasetError("Add a note about what needs a second look.")
-    boxes = change.get("boxes")
-    if not isinstance(boxes, list) or len(boxes) > 2000:
-        raise DatasetError("Expected a list of boxes.")
-    verified = []
-    for box in boxes:
-        cid, bounds = box.get("classId"), box.get("xyxy")
-        if type(cid) is not int or not 0 <= cid < len(classes) or not isinstance(bounds, list) or len(bounds) != 4:
-            raise DatasetError("Each box needs a valid class and four coordinates.")
-        if not all(type(x) in (float, int) and math.isfinite(x) and 0 <= x <= 1 for x in bounds):
-            raise DatasetError("Box coordinates must be inside the photograph.")
-        if bounds[0] >= bounds[2] or bounds[1] >= bounds[3]:
-            raise DatasetError("Boxes need a positive width and height.")
-        verified.append({"classId": cid, "xyxy": bounds})
-    if not boxes and change["status"] == "approved" and change.get("confirmedClean") is not True:
-        raise DatasetError("Confirm that you checked the entire image for target defects.")
-    updated = {k: change[k] for k in ("variant", "turns", "status", "reviewer", "bookId", "note", "targetSplit")}
-    updated.update(boxes=verified, revision=change["revision"] + 1, savedAt=datetime.now(timezone.utc).isoformat())
-    records[key] = updated
-    saveJson(path, records)
-    return updated
-
-
 # Publish an approved dataset in a new folder, with test pixels and hashes kept under heldout.
 def freeze(work, output):
-    manifest = loadJson(work / "manifest.json")
+    manifest = requireJsonObject(work / "manifest.json")
     reviews = loadJson(work / "reviews.json", {})
     pending = [e for e in manifest["entries"] if reviews.get(str(e["id"]), {}).get("status") != "approved"]
     if pending:
@@ -340,8 +285,10 @@ def freeze(work, output):
             if scene["turns"]:
                 with Image.open(path) as original:
                     picture = original.convert("RGB").rotate(-90 * scene["turns"], expand=True)
-                    saveOptions = {"quality": 100, "subsampling": 0} if image.suffix in (".jpg", ".jpeg") else {}
-                    picture.save(image, **saveOptions)
+                    if image.suffix in (".jpg", ".jpeg"):
+                        picture.save(image, quality=100, subsampling=0)
+                    else:
+                        picture.save(image)
             else:
                 shutil.copyfile(path, image)
             rows = [yoloRow(Box(b["classId"], tuple(b["xyxy"]))) for b in scene["boxes"]]
@@ -384,91 +331,18 @@ def verifyFrozen(output):
     print(f"Verified {len(report['files'])} frozen photos, labels, and both data YAML files.")
 
 
-# Serve only the editor, its data, and the named source photos over localhost.
-def serve(work, port):
-    manifest = loadJson(work / "manifest.json")
-    if manifest is None:
-        raise DatasetError("Run prepare before opening the review editor.")
-    entries = {item["id"]: item for item in manifest["entries"]}
-    source = Path(manifest["source"]).parent
-    page = Path(__file__).with_name("annotation_review.html")
-    reviewPath = work / "reviews.json"
-    lock = Lock()
-    host = f"127.0.0.1:{port}"
-
-    class Handler(BaseHTTPRequestHandler):
-        # Return a small response without browser caching of review state.
-        def reply(self, code, content, media="application/json"):
-            body = content if isinstance(content, bytes) else json.dumps(content).encode()
-            self.send_response(code)
-            self.send_header("Content-Type", media)
-            self.send_header("Content-Length", str(len(body)))
-            self.send_header("Cache-Control", "no-store")
-            self.end_headers()
-            self.wfile.write(body)
-
-        # Only serve the manifest photo IDs, rather than accepting file paths from browsers.
-        def do_GET(self):
-            if self.headers.get("Host") != host:
-                return self.reply(403, {"error": "Open the editor at its localhost URL."})
-            path = urlparse(self.path).path
-            try:
-                if path == "/":
-                    return self.reply(200, page.read_bytes(), "text/html; charset=utf-8")
-                if path == "/manifest":
-                    return self.reply(200, {k: v for k, v in manifest.items() if k != "source"})
-                if path == "/reviews":
-                    return self.reply(200, loadJson(reviewPath, {}))
-                if path.startswith("/photo/"):
-                    _, _, identifier, variant, turns = path.split("/")
-                    entry = entries[int(identifier)]
-                    variant, turns = int(variant), int(turns)
-                    if variant < 0 or not 0 <= turns <= 3:
-                        raise ValueError("Invalid photo variant.")
-                    photo = resolveInside(source, source, entry["variants"][variant]["path"])
-                    return self.reply(200, photoBytes(photo, turns), "image/jpeg")
-            except (ValueError, OSError, KeyError, IndexError):
-                return self.reply(404, {"error": "Could not open that review photo."})
-            self.reply(404, {"error": "Review resource not found."})
-
-        # Accept edits from this editor and serialize simultaneous updates.
-        def do_POST(self):
-            origin = self.headers.get("Origin")
-            if self.headers.get("Host") != host or origin not in (None, f"http://{host}"):
-                return self.reply(403, {"error": "Save from the local review editor."})
-            if self.path != "/reviews":
-                return self.reply(404, {"error": "Review resource not found."})
-            try:
-                size = int(self.headers.get("Content-Length", "0"))
-                if not 0 < size <= 750000:
-                    raise DatasetError("Review record is too large or empty.")
-                request = json.loads(self.rfile.read(size))
-                with lock:
-                    saved = saveReview(reviewPath, entries, request, preserveSplits=manifest.get("preserveSplits", False))
-                return self.reply(200, saved)
-            except (ValueError, OSError, TypeError, AttributeError) as error:
-                return self.reply(400, {"error": str(error)})
-
-    with ThreadingHTTPServer(("127.0.0.1", port), Handler) as server:
-        print(f"Annotation reviewer: http://{host}/", flush=True)
-        server.serve_forever()
-
-
-# Run preparation, the local editor, approved export, or frozen file verification.
+# Prepare, export, or verify the existing review data.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("prepare", "serve", "freeze", "verify"))
+    parser.add_argument("command", choices=("prepare", "freeze", "verify"))
     parser.add_argument("--review-dir", type=Path, default=projectRoot / "outputs/reports/annotation-review")
     parser.add_argument("--dataset", type=Path, default=projectRoot / "datasets/processed/baseline/data.yaml")
     parser.add_argument("--output", type=Path)
-    parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
     work = args.review_dir.resolve()
     try:
         if args.command == "prepare":
             prepare(args.dataset, work)
-        elif args.command == "serve":
-            serve(work, args.port)
         elif args.output is None:
             parser.error("freeze and verify require --output.")
         elif args.command == "freeze":

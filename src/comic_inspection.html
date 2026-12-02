@@ -1,0 +1,870 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comic inspection</title>
+<style>
+:root{color-scheme:dark;--paper:#331b2a;--panel:#452438;--line:#6e415c;--ink:#fff1f7;--muted:#eed0e0;--gold:#ff9ec9;--teal:#ffc5e6;--red:#ffa2a0}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 "Segoe UI",sans-serif}button,input,select,textarea{font:inherit;color:inherit}button,select,input:not([type=checkbox]):not([type=range]),textarea{border:1px solid var(--line);border-radius:7px;background:#32182a;padding:9px 12px;min-width:0}button{cursor:pointer;font-weight:600}button:hover:not(:disabled){border-color:var(--gold)}button:disabled{cursor:default;opacity:.52}button.key{background:var(--gold);color:#39162b;border-color:transparent}button.secondary{background:var(--panel)}a{color:var(--teal);overflow-wrap:anywhere}h1,h2,h3,p{margin:0}h1{font:700 clamp(26px,4vw,43px)/1.05 Georgia,serif;letter-spacing:-.02em}h2{font:700 23px/1.2 Georgia,serif}h3{font-size:14px;color:var(--muted)}label{display:grid;gap:4px;color:var(--muted);font-size:13px}label.inline{display:inline-flex;align-items:center;gap:7px;font-size:14px}input[type=checkbox],input[type=range]{accent-color:var(--gold)}textarea{resize:vertical}main{max-width:1500px;margin:auto;padding:28px clamp(14px,3vw,43px) 48px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:20px;border-bottom:1px solid var(--line)}.issueControls{display:flex;flex-wrap:wrap;gap:8px;align-items:end;justify-content:flex-end}.issueControls select{max-width:min(46vw,410px)}.grid{display:grid;grid-template-columns:minmax(310px,1fr) minmax(360px,1.16fr);gap:22px;padding-top:22px}.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;min-width:0;align-self:start}.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.space{justify-content:space-between}.pad{margin-top:12px}.muted{color:var(--muted);font-size:13px}.camera{display:grid;place-items:center;position:relative;background:#271621;aspect-ratio:16/10;border:1px solid var(--line);border-radius:8px;overflow:hidden}.camera video{object-fit:contain;width:100%;height:100%;position:absolute;inset:0}.cameraStatus{color:var(--teal);min-height:1.5em}.camera .guide{position:absolute;inset:11%;border:1px solid #ff9ec988;border-radius:3px;pointer-events:none}.camera .shotLabel{position:absolute;left:11px;bottom:8px;font-size:12px;background:#381c31e8;color:#fff0f7;padding:4px 8px;border-radius:4px;pointer-events:none}.shots{display:flex;gap:6px;flex-wrap:wrap}.shots button{font-size:13px;padding:5px 9px}.shots .current{border-color:var(--gold);color:var(--gold)}.border{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}.photos{display:flex;gap:8px;overflow:auto;padding:7px 0 10px}.photos button{display:grid;min-width:94px;text-align:left;gap:4px;padding:5px;color:var(--muted);font-size:12px}.photos button[aria-pressed=true]{border-color:var(--teal);color:var(--ink)}.photos img{width:82px;height:58px;object-fit:cover;background:#271621;border-radius:3px}.viewer{position:relative;display:table;margin:0 auto;max-width:100%;line-height:0}.viewer img{max-width:100%;max-height:510px;display:block;margin:auto}.viewer.editing{cursor:crosshair}.dot{position:absolute;width:13px;height:13px;border-radius:50%;background:var(--gold);transform:translate(-50%,-50%);border:2px solid #222;pointer-events:none}.preview{border-radius:8px;overflow:hidden;background:#271621;min-height:130px}.empty{padding:36px 12px;text-align:center;color:var(--muted)}.tabs button[aria-pressed=true]{background:#593449;border-color:#c985aa}.result{font-size:14px;color:var(--teal)}.state{min-height:1.5em;color:var(--teal);overflow-wrap:anywhere}.error{color:var(--red)}.score{width:110px}.queue{font-size:13px;color:var(--teal)}dialog{background:#452438;color:var(--ink);border:1px solid var(--line);border-radius:12px;width:min(520px,90vw);padding:22px}dialog::backdrop{background:#080909b9}dialog form{display:grid;gap:12px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}[hidden]{display:none!important}
+.focusBox{position:absolute;border:3px solid var(--gold);box-shadow:0 0 0 1px #17120a;pointer-events:none}.feedbackButtons button{font-size:13px}.feedbackButtons button[aria-pressed=true]{border-color:var(--teal);color:var(--teal)}
+@media(max-width:870px){.grid{grid-template-columns:1fr}.top{align-items:start;flex-direction:column}.issueControls{justify-content:flex-start}.viewer img{max-height:450px}}
+.preview{overflow:auto;max-height:65vh}.viewer{display:block;max-width:none}.viewer img{width:100%;max-height:none}.manualBox{position:absolute;pointer-events:none;border:2px solid #ff9ccb;box-shadow:0 0 0 1px #3b1730}.manualBox[data-kind=damage]{border-color:#ffd273}.manualBox.draft{border-style:dashed}.viewer.drawing{cursor:crosshair;touch-action:none}.danger{color:#ffb2be}
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <h1>Comic inspection</h1>
+    <div class="issueControls">
+      <label>Physical comic issue<select id="issues"></select></label>
+      <button id="newIssue" class="key" type="button">Add issue</button>
+    </div>
+  </header>
+  <div id="issueNotes" class="muted pad" hidden></div>
+  <div class="grid">
+    <section class="card">
+      <div class="bar space"><h2>Capture</h2><span id="queueCount" class="queue" aria-live="polite"></span></div>
+      <div class="shots pad" id="shots" aria-label="Photo view"></div>
+      <div class="camera pad">
+        <span id="cameraEmpty" class="muted">Start the camera to capture a comic.</span>
+        <video id="camera" autoplay muted playsinline hidden></video>
+        <div id="guide" class="guide" hidden></div>
+        <span id="shotLabel" class="shotLabel" hidden></span>
+      </div>
+      <div class="bar pad">
+        <button id="start" class="secondary" type="button">Start camera</button>
+        <button id="shutter" class="key" type="button" disabled>Take photo</button>
+        <button id="stop" type="button" disabled>Stop</button>
+        <select id="cameras" aria-label="Camera device" hidden></select>
+      </div>
+      <div class="bar pad">
+        <label class="inline"><input type="checkbox" id="autoCapture"> Hands-free capture</label>
+        <label class="inline"><input type="checkbox" id="advance" checked> Advance to next view</label>
+        <label class="inline"><input type="checkbox" id="autoInspect" checked> Inspect after saving</label>
+        <label class="inline"><input type="checkbox" id="damageCapture"> Training close-up</label>
+      </div>
+      <p id="damageHelp" class="muted pad" hidden>Frame one damaged area tightly. After saving, draw a box around each visible defect in the close-up. Keep photos of held-out issues in their original issue records.</p>
+      <p id="cameraState" class="cameraStatus pad" aria-live="polite"></p>
+      <div class="border">
+        <div class="bar space">
+          <button id="importDamage" class="key" type="button">Import damage photos</button>
+          <button id="import" class="secondary" type="button">Import photos</button>
+          <span id="importView" class="muted"></span>
+          <input id="files" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+        </div>
+        <p id="state" class="state pad" role="status"></p>
+      </div>
+    </section>
+    <section class="card">
+      <div class="bar space"><h2>Inspection</h2><span class="muted" id="photoCount"></span></div>
+      <div class="bar pad">
+        <label>Confidence <input id="confidence" class="score" type="number" min="0.001" max="1" step="any" value="0.278165"></label>
+        <label class="inline"><input type="checkbox" id="filter" checked> Book boundary</label>
+      </div>
+      <p class="muted pad" id="activeModel" aria-live="polite"></p>
+      <div class="bar pad">
+        <button id="inspect" type="button" class="key">Inspect photo</button>
+        <button id="inspectAll" type="button">Inspect all photos</button>
+      </div>
+      <div id="photos" class="photos" aria-label="Issue photographs"></div>
+      <div id="details" hidden>
+        <div class="bar space">
+          <div class="bar tabs">
+            <button id="originalTab" aria-pressed="true" type="button">Original</button>
+            <button id="markedTab" aria-pressed="false" type="button">Annotated</button>
+          </div>
+          <select id="photoView" aria-label="Selected photograph view"></select>
+        </div>
+        <div class="bar pad"><label>Saved inspection <select id="runs"></select></label><span class="result" id="result"></span></div>
+        <p class="muted pad" id="damageStatus" aria-live="polite"></p>
+      </div>
+      <div class="bar pad" id="photoActions" hidden>
+        <button id="zoomOut" type="button" aria-label="Zoom out">−</button>
+        <button id="resetZoom" type="button" aria-label="Reset zoom">100%</button>
+        <button id="zoomIn" type="button" aria-label="Zoom in">+</button>
+        <button id="addAnnotation" type="button">Add annotation</button>
+        <button id="deletePhoto" class="danger" type="button">Delete photo</button>
+      </div>
+      <div class="bar pad" id="annotationTools" hidden>
+        <label>Annotation type<select id="annotationType"><option value="annotation">Reader-added annotation</option><option value="damage">Physical damage</option></select></label>
+        <span class="muted">Drag a box around the region.</span>
+        <button id="undoAnnotation" type="button">Remove last annotation</button>
+      </div>
+      <div class="bar pad" id="trainingNavigation" hidden>
+        <button id="prevTraining" type="button">Previous (P)</button>
+        <button id="nextTraining" type="button">Next (N)</button>
+        <span class="muted" id="trainingProgress" aria-live="polite"></span>
+      </div>
+      <div class="bar pad"><button id="undoDelete" type="button" hidden>Undo delete</button></div>
+      <div class="preview pad" id="previewArea">
+        <p id="photoEmpty" class="empty">Capture or import a photo to inspect it.</p>
+        <div class="viewer" id="viewer" hidden><img id="preview" alt=""><div id="dots" aria-hidden="true"></div>
+          <div id="manualBoxes" aria-hidden="true"></div><div id="focusBox" class="focusBox" aria-hidden="true" hidden></div></div>
+      </div>
+      <div class="border" id="feedbackPanel" hidden>
+        <div class="bar space"><h3>Inspection feedback</h3><span id="feedbackCount" class="muted" aria-live="polite"></span></div>
+        <div id="feedbackItem" hidden>
+          <div class="bar pad">
+            <button id="prevBox" type="button" aria-label="Previous prediction">Previous</button>
+            <span id="boxNumber" class="muted"></span>
+            <button id="nextBox" type="button" aria-label="Next prediction">Next</button>
+          </div>
+          <div class="bar pad feedbackButtons" id="feedbackChoices">
+            <button data-decision="print" type="button">False alarm: printed artwork/text</button>
+            <button data-decision="damage" type="button">Correct: physical damage</button>
+            <button data-decision="annotation" type="button">Reader-added annotation</button>
+            <button data-decision="uncertain" type="button">Uncertain / skip</button>
+            <button id="clearFeedback" type="button">Clear feedback</button>
+          </div>
+          <p class="muted pad">Choose false alarm only when the entire highlighted box is free of physical damage.</p>
+        </div>
+        <div class="bar pad">
+          <button id="cleanPhoto" type="button">Mark whole photo damage-free</button>
+          <button id="yellowPhoto" type="button">Yellow page · no physical damage</button>
+        </div>
+        <p id="feedbackStatus" class="state pad" role="status"></p>
+      </div>
+      <div class="bar pad" id="outlineActions" hidden>
+        <button id="editOutline" type="button">Set four corners</button>
+        <button id="saveOutline" type="button" hidden>Save outline</button>
+        <button id="cancelOutline" type="button" hidden>Cancel</button>
+        <button id="clearOutline" type="button" hidden>Clear saved outline</button>
+        <span id="outlineHelp" class="muted"></span>
+      </div>
+      <div id="links" class="bar pad" hidden>
+        <a id="getOriginal" target="_blank" rel="noopener">Original file</a>
+        <a id="getMarked" target="_blank" rel="noopener">Annotated photo</a>
+        <a id="getResults" target="_blank" rel="noopener">Results JSON</a>
+      </div>
+    </section>
+  </div>
+</main>
+<dialog id="issueDialog">
+  <form id="issueForm">
+    <h2>Add a physical issue</h2>
+    <label>Title <input name="title" maxlength="140"></label>
+    <div class="fields"><label>Issue number <input name="issue_number" maxlength="40"></label>
+      <label>Publication year <input name="publication_year" inputmode="numeric" maxlength="4" pattern="[0-9]{4}"></label></div>
+    <label>Condition notes <textarea name="condition_notes" maxlength="3000" rows="3"></textarea></label>
+    <div id="issueError" class="state error"></div>
+    <div class="bar"><button class="key" type="submit">Save issue</button><button id="cancelIssue" type="button">Cancel</button></div>
+  </form>
+</dialog>
+<script>
+const el = id => document.getElementById(id);
+const views = ["cover", "back cover", "spine", "corners", "interior page"];
+const names = ["Cover", "Back cover", "Spine", "Corners", "Interior page"];
+let issues = [], activeIssue = "", activePhoto = "", activeRun = "", annotated = false;
+let shot = 0, stream = null, savingShot = false, queued = 0, queue = Promise.resolve();
+let importing = false, importForTraining = false, refreshVersion = 0;
+let feedback = {key: "", data: null}, feedbackIndex = 0, feedbackBusy = false;
+let viewerKey = "", zoom = 1, drawing = false, draft = null, lastDeleted = null, photoBusy = false;
+let lastSample = null, lastCapture = null, steady = 0, editing = false, corners = [];
+const captureCanvas = document.createElement("canvas");
+const sampleCanvas = document.createElement("canvas");
+sampleCanvas.width = 96;
+sampleCanvas.height = 64;
+
+function message(text, error = false) {
+    el("state").textContent = text;
+    el("state").classList.toggle("error", error);
+}
+
+async function request(url, init) {
+    const response = await fetch(url, init);
+    const value = await response.json();
+    if (!response.ok) throw new Error(value.error || "The request failed.");
+    return value;
+}
+
+function post(url, data) {
+    return request(url, {method: "POST", headers: {"Content-Type": "application/json", "X-Comic-Client": "1"},
+        body: JSON.stringify(data)});
+}
+
+function currentIssue() { return issues.find(item => item.id === activeIssue); }
+function currentPhoto() { return currentIssue()?.photos.find(item => item.id === activePhoto); }
+function trainingPhotos() { return (currentIssue()?.photos || []).filter(photo => photo.purpose === "damage_closeup"); }
+function openPhoto(id) {
+    activePhoto = id;
+    activeRun = "";
+    annotated = false;
+    editing = false;
+    render();
+}
+function moveTraining(step) {
+    if (photoBusy || currentPhoto()?.purpose !== "damage_closeup") return;
+    const photos = trainingPhotos();
+    const index = photos.findIndex(item => item.id === activePhoto);
+    if (photos[index + step]) openPhoto(photos[index + step].id);
+}
+function issueName(issue) {
+    return [issue.title || "Untitled comic", issue.issue_number && "#" + issue.issue_number, issue.publication_year]
+        .filter(Boolean).join(" · ");
+}
+function media(issue, photo) { return "/files/" + issue + "/" + photo; }
+function photoAPI(issue, photo) { return "/api/issues/" + issue + "/photos/" + photo; }
+function nextView(issue) {
+    const saved = new Set(issue?.photos.map(photo => photo.view));
+    const next = views.findIndex(view => !saved.has(view));
+    return next < 0 ? views.length - 1 : next;
+}
+
+async function refresh() {
+    const version = ++refreshVersion;
+    const next = await request("/api/issues");
+    if (version !== refreshVersion) return;
+    issues = next;
+    if (!currentIssue()) {
+        activeIssue = issues[0]?.id || "";
+        setShot(nextView(currentIssue()));
+    }
+    render();
+}
+
+function setShot(next) {
+    shot = next;
+    steady = 0;
+    el("shotLabel").textContent = names[shot];
+    el("importView").textContent = "Import as " + names[shot].toLowerCase();
+    for (const button of el("shots").children) {
+        const selected = Number(button.dataset.view) === shot;
+        button.classList.toggle("current", selected);
+        button.setAttribute("aria-pressed", String(selected));
+    }
+}
+
+function render() {
+    const issue = currentIssue();
+    el("issues").replaceChildren(...(issues.length ? issues.map(item => new Option(issueName(item), item.id))
+        : [new Option("No issues yet", "")]));
+    el("issues").value = activeIssue;
+    const issueNotes = [issue?.held_out && "Held out for validation", issue?.condition_notes].filter(Boolean).join(" · ");
+    el("issueNotes").textContent = issueNotes;
+    el("issueNotes").hidden = !issueNotes;
+    const photos = issue?.photos || [];
+    if (!currentPhoto()) {
+        activePhoto = photos.at(-1)?.id || "";
+        activeRun = "";
+        annotated = false;
+        editing = false;
+    }
+    el("photoCount").textContent = photos.length + (photos.length === 1 ? " photo" : " photos");
+    el("photos").replaceChildren(...photos.map(item => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.setAttribute("aria-pressed", String(item.id === activePhoto));
+        const thumb = document.createElement("img");
+        thumb.alt = item.view;
+        thumb.loading = "lazy";
+        thumb.src = media(activeIssue, item.id) + "/preview.jpg";
+        button.append(thumb, item.view);
+        button.onclick = () => openPhoto(item.id);
+        return button;
+    }));
+    const photo = currentPhoto();
+    el("import").disabled = !issue || importing;
+    el("importDamage").disabled = el("import").disabled || !!issue?.held_out;
+    el("damageCapture").disabled = !!issue?.held_out;
+    if (issue?.held_out) {
+        el("damageCapture").checked = false;
+        el("damageHelp").hidden = true;
+    }
+    el("shutter").disabled = !issue || !stream || !el("camera").videoWidth || savingShot;
+    el("inspect").disabled = !photo;
+    el("inspectAll").disabled = !photos.length;
+    for (const id of ["details", "viewer", "links", "outlineActions", "photoActions"]) el(id).hidden = !photo;
+    el("photoEmpty").hidden = !!photo;
+    el("undoDelete").hidden = !lastDeleted;
+    el("undoDelete").disabled = photoBusy;
+    el("trainingNavigation").hidden = photo?.purpose !== "damage_closeup";
+    if (!photo) {
+        el("annotationTools").hidden = true;
+        renderFeedback(false);
+        return;
+    }
+    const selectedKey = activeIssue + "/" + activePhoto;
+    if (viewerKey !== selectedKey) {
+        viewerKey = selectedKey;
+        zoom = 1;
+        drawing = photo.purpose === "damage_closeup";
+        if (drawing) el("annotationType").value = "damage";
+        draft = null;
+        el("previewArea").scrollTo(0, 0);
+    }
+    const run = photo.runs.find(item => item.id === activeRun) || photo.runs[0];
+    activeRun = run?.id || "";
+    el("runs").replaceChildren(...(photo.runs.length ? photo.runs.map(item => new Option(
+        new Date(item.time).toLocaleString() + " · " + Number(item.confidence).toFixed(3), item.id))
+        : [new Option("No saved inspection", "")]));
+    el("runs").value = activeRun;
+    el("runs").disabled = !run;
+    el("photoView").value = photo.view;
+    const base = media(activeIssue, activePhoto);
+    el("preview").alt = photo.name + " · " + photo.view;
+    const previewURL = annotated && run && !editing && !drawing ? base + "/" + run.id + "/annotated.jpg" : base + "/preview.jpg";
+    if (el("preview").getAttribute("src") !== previewURL) el("preview").src = previewURL;
+    el("result").textContent = run ? run.count + " potential damage predictions · " + run.mode : "";
+    const manualDamage = (photo.annotations || []).filter(box => box.decision === "damage").length;
+    if (photo.purpose === "damage_closeup") {
+        const items = trainingPhotos();
+        const index = items.findIndex(item => item.id === photo.id);
+        el("prevTraining").disabled = photoBusy || index <= 0;
+        el("nextTraining").disabled = photoBusy || index === items.length - 1;
+        el("trainingProgress").textContent = (index + 1) + "/" + items.length + " photos · " +
+            (photoBusy ? "Saving…" : manualDamage + " damage boxes saved");
+    }
+    const decisions = feedback.key === photoAPI(activeIssue, activePhoto) + "/feedback/" + activeRun ? feedback.data : null;
+    const confirmedPredictions = decisions ? decisions.boxes.filter(box => box.decision === "damage").length : run?.confirmed;
+    const confirmations = [manualDamage && manualDamage + " manually drawn damage boxes",
+        confirmedPredictions && confirmedPredictions + " predictions confirmed as damage"].filter(Boolean).join(" · ");
+    el("damageStatus").textContent = (decisions?.clean ?? photo.confirmed_clean) ? "Whole photo marked damage-free during inspection."
+        : confirmations || (run && !run.count ? "No damage detected in this view. Check visually for missed defects."
+            : run ? "Prediction boxes are suggestions until confirmed." : "");
+    el("originalTab").setAttribute("aria-pressed", String(!annotated || !run || editing));
+    el("markedTab").setAttribute("aria-pressed", String(annotated && !!run && !editing));
+    el("markedTab").disabled = !run || editing || drawing;
+    el("getOriginal").href = base + "/" + photo.original;
+    for (const [id, suffix] of [["getMarked", "annotated.jpg"], ["getResults", "result.json"]]) {
+        el(id).hidden = !run;
+        if (run) el(id).href = base + "/" + run.id + "/" + suffix;
+    }
+    el("viewer").classList.toggle("editing", editing);
+    el("editOutline").hidden = editing || drawing;
+    el("saveOutline").hidden = !editing;
+    el("saveOutline").disabled = corners.length !== 4;
+    el("cancelOutline").hidden = !editing;
+    el("clearOutline").hidden = editing || !photo.corners;
+    el("outlineHelp").textContent = editing ? "Click four outer corners (" + corners.length + "/4)." : "";
+    el("dots").replaceChildren(...(editing ? corners.map(([x, y]) => {
+        const dot = document.createElement("span");
+        dot.className = "dot";
+        dot.style.left = (x * 100) + "%";
+        dot.style.top = (y * 100) + "%";
+        return dot;
+    }) : []));
+    renderPhotoTools(photo);
+    renderFeedback(annotated && !editing && !drawing && !!run);
+}
+
+// Scale the image and its overlays together. Scroll when zoom exceeds the viewport.
+function renderPhotoTools(photo) {
+    const available = el("previewArea").clientWidth;
+    if (available) el("viewer").style.width = Math.min(photo.width, available, 510 * photo.width / photo.height) * zoom + "px";
+    el("resetZoom").textContent = Math.round(100 * zoom) + "%";
+    el("zoomOut").disabled = zoom <= 1;
+    el("zoomIn").disabled = zoom >= 4;
+    el("annotationTools").hidden = !drawing;
+    el("addAnnotation").disabled = photoBusy;
+    el("addAnnotation").textContent = drawing ? "Done drawing" : "Draw damage or annotation";
+    el("deletePhoto").disabled = photoBusy;
+    el("viewer").classList.toggle("drawing", drawing);
+    el("undoAnnotation").disabled = photoBusy || !photo.annotations?.length;
+    const regions = [...(photo.annotations || [])];
+    if (annotated && !editing && !drawing &&
+        feedback.key === photoAPI(activeIssue, activePhoto) + "/feedback/" + activeRun) {
+        regions.push(...(feedback.data?.boxes || []).filter(box => box.decision === "damage"));
+    }
+    if (draft) regions.push({xyxy: draft.xyxy, decision: el("annotationType").value, draft: true});
+    el("manualBoxes").replaceChildren(...regions.map(region => {
+        const box = document.createElement("div");
+        const [a, b, c, d] = region.xyxy;
+        box.className = "manualBox" + (region.draft ? " draft" : "");
+        box.dataset.kind = region.decision;
+        Object.assign(box.style, {left: 100*a/photo.width + "%", top: 100*b/photo.height + "%",
+            width: 100*(c-a)/photo.width + "%", height: 100*(d-b)/photo.height + "%"});
+        return box;
+    }));
+}
+
+// Convert pointer positions to original pixels, including when the viewport is scrolled.
+function photoPoint(event, photo) {
+    const bounds = el("preview").getBoundingClientRect();
+    const clamp = x => Math.max(0, Math.min(1, x));
+    return [clamp((event.clientX-bounds.left)/bounds.width)*photo.width,
+            clamp((event.clientY-bounds.top)/bounds.height)*photo.height];
+}
+
+async function saveManual(fields) {
+    const issue = activeIssue, photo = currentPhoto();
+    if (photoBusy || !photo) return;
+    photoBusy = true;
+    if (photo.purpose === "damage_closeup") el("trainingProgress").textContent = "Saving…";
+    try {
+        const result = await post(photoAPI(issue, photo.id) + "/annotation", fields);
+        const saved = issues.find(item => item.id === issue)?.photos.find(item => item.id === photo.id);
+        if (saved) {
+            saved.annotations = result.annotations;
+            saved.confirmed_clean = result.clean;
+        }
+        message(fields.remove ? "Annotation removed." : "Annotation saved.");
+    } catch (error) { message(error.message, true); }
+    finally { photoBusy = false; render(); }
+}
+
+el("zoomIn").onclick = () => { zoom = Math.min(4, zoom + 0.5); render(); };
+el("zoomOut").onclick = () => { zoom = Math.max(1, zoom - 0.5); render(); };
+el("resetZoom").onclick = () => { zoom = 1; render(); };
+window.addEventListener("resize", () => { const photo = currentPhoto(); if (photo) renderPhotoTools(photo); });
+el("addAnnotation").onclick = () => {
+    drawing = !drawing; editing = false; draft = null;
+    if (drawing) annotated = false;
+    render();
+};
+el("undoAnnotation").onclick = () => {
+    const last = currentPhoto()?.annotations?.at(-1);
+    if (last) saveManual({remove: last.id});
+};
+el("preview").draggable = false;
+el("viewer").onpointerdown = event => {
+    const photo = currentPhoto();
+    if (!drawing || photoBusy || !photo || event.button !== 0) return;
+    event.preventDefault();
+    const start = photoPoint(event, photo);
+    draft = {start, xyxy: [...start, ...start], pointer: event.pointerId};
+    el("viewer").setPointerCapture(event.pointerId);
+};
+el("viewer").onpointermove = event => {
+    const photo = currentPhoto();
+    if (!draft || event.pointerId !== draft.pointer || !photo) return;
+    const [x, y] = photoPoint(event, photo);
+    const [a, b] = draft.start;
+    draft.xyxy = [Math.min(a,x), Math.min(b,y), Math.max(a,x), Math.max(b,y)];
+    renderPhotoTools(photo);
+};
+el("viewer").onpointerup = event => {
+    if (!draft || event.pointerId !== draft.pointer) return;
+    el("viewer").onpointermove(event);
+    const xyxy = draft.xyxy;
+    draft = null;
+    render();
+    if (xyxy[2] - xyxy[0] >= 3 && xyxy[3] - xyxy[1] >= 3) saveManual({xyxy, decision: el("annotationType").value});
+};
+el("viewer").onpointercancel = () => { draft = null; render(); };
+el("deletePhoto").onclick = async () => {
+    const photo = currentPhoto();
+    if (!photo || photoBusy || !window.confirm("Move this photo and its inspections to the Trash?")) return;
+    const issue = activeIssue;
+    photoBusy = true;
+    try {
+        await post(photoAPI(issue, photo.id) + "/trash", {});
+        lastDeleted = {issue, photo: photo.id};
+        await refresh();
+        message("Photo moved to Trash.");
+    } catch (error) { message(error.message, true); }
+    finally { photoBusy = false; render(); }
+};
+el("undoDelete").onclick = async () => {
+    if (!lastDeleted || photoBusy) return;
+    photoBusy = true;
+    try {
+        await post(photoAPI(lastDeleted.issue, lastDeleted.photo) + "/restore", {});
+        activeIssue = lastDeleted.issue;
+        activePhoto = lastDeleted.photo;
+        activeRun = "";
+        lastDeleted = null;
+        await refresh();
+        message("Photo restored.");
+    } catch (error) { message(error.message, true); }
+    finally { photoBusy = false; render(); }
+};
+
+// Load feedback only for the currently displayed inspection.
+function renderFeedback(visible) {
+    el("feedbackPanel").hidden = !visible;
+    el("focusBox").hidden = true;
+    if (!visible) return;
+    const key = photoAPI(activeIssue, activePhoto) + "/feedback/" + activeRun;
+    if (feedback.key !== key) {
+        feedback = {key, data: null};
+        feedbackIndex = 0;
+        el("feedbackStatus").textContent = "";
+        request(key).then(data => {
+            if (feedback.key !== key) return;
+            feedback.data = data;
+            feedbackIndex = Math.max(0, data.boxes.findIndex(box => box.decision === null));
+            render();
+        }).catch(error => {
+            if (feedback.key === key) el("feedbackStatus").textContent = error.message;
+        });
+    }
+    const data = feedback.data;
+    const box = data?.boxes[feedbackIndex];
+    el("feedbackCount").textContent = data
+        ? data.boxes.filter(item => item.decision !== null).length + "/" + data.boxes.length +
+          " tagged · " + data.negatives + " clean crops saved"
+        : "Loading feedback…";
+    el("feedbackItem").hidden = !box;
+    el("cleanPhoto").disabled = !data || feedbackBusy;
+    el("cleanPhoto").textContent = data?.clean ? "Undo damage-free photo" : "Mark whole photo damage-free";
+    el("yellowPhoto").disabled = !data || feedbackBusy || data.clean_appearance === "yellow_page";
+    el("yellowPhoto").textContent = data?.clean_appearance === "yellow_page"
+        ? "Yellow page saved as damage-free" : "Yellow page · no physical damage";
+    if (!box) return;
+    el("prevBox").disabled = feedbackBusy || feedbackIndex === 0;
+    el("nextBox").disabled = feedbackBusy || feedbackIndex === data.boxes.length - 1;
+    el("boxNumber").textContent = "Box " + (feedbackIndex + 1) + " of " + data.boxes.length +
+        " · confidence " + box.confidence.toFixed(3);
+    for (const button of el("feedbackChoices").querySelectorAll("[data-decision]")) {
+        button.setAttribute("aria-pressed", String(button.dataset.decision === box.decision));
+        button.disabled = feedbackBusy;
+    }
+    el("clearFeedback").disabled = feedbackBusy || box.decision === null;
+    const [width, height] = data.dimensions;
+    const [a, b, c, d] = box.xyxy;
+    const marker = el("focusBox");
+    Object.assign(marker.style, {left: 100 * a / width + "%", top: 100 * b / height + "%",
+        width: 100 * (c - a) / width + "%", height: 100 * (d - b) / height + "%"});
+    marker.hidden = false;
+}
+
+// Save with the original run ID and move to the next untagged prediction.
+async function saveFeedback(decision, whole = false, appearance = null) {
+    if (feedbackBusy || !feedback.data) return;
+    const key = feedback.key;
+    const url = photoAPI(activeIssue, activePhoto);
+    const confirmed = appearance !== null || !feedback.data.clean;
+    if (whole && confirmed && !window.confirm("Confirm that the entire photo is free of physical damage?")) return;
+    const box = feedback.data.boxes[feedbackIndex];
+    feedbackBusy = true;
+    render();
+    try {
+        const changed = await post(url + (whole ? "/clean" : "/feedback"), whole ? {confirmed, appearance}
+            : {run_id: activeRun, index: box.index, decision});
+        const data = await request(key);
+        if (feedback.key !== key) return;
+        feedback.data = data;
+        if (!whole && decision !== null) {
+            const next = data.boxes.findIndex((item, index) => index > feedbackIndex && item.decision === null);
+            if (next >= 0) feedbackIndex = next;
+        }
+        const skipped = changed.skipped.small + changed.skipped.overlap_conflict;
+        el("feedbackStatus").textContent = skipped
+            ? "Saved. Skipped " + skipped + " small or conflicting crop candidate(s)." : "Feedback saved.";
+    } catch (error) {
+        if (feedback.key === key) el("feedbackStatus").textContent = error.message;
+    } finally {
+        feedbackBusy = false;
+        render();
+    }
+}
+
+el("prevBox").onclick = () => { if (feedbackIndex > 0) feedbackIndex--; render(); };
+el("nextBox").onclick = () => { if (feedbackIndex + 1 < feedback.data.boxes.length) feedbackIndex++; render(); };
+for (const button of el("feedbackChoices").querySelectorAll("[data-decision]")) {
+    button.onclick = () => saveFeedback(button.dataset.decision);
+}
+el("clearFeedback").onclick = () => saveFeedback(null);
+el("cleanPhoto").onclick = () => saveFeedback(null, true);
+el("yellowPhoto").onclick = () => saveFeedback(null, true, "yellow_page");
+
+function addInspection(issue, photo) {
+    const confidence = el("confidence").valueAsNumber;
+    if (!Number.isFinite(confidence) || confidence < 0.001 || confidence > 1) {
+        message("Enter a confidence from 0.001 to 1.", true);
+        return;
+    }
+    const filter = el("filter").checked;
+    queued += 1;
+    el("queueCount").textContent = queued + " queued";
+    queue = queue.then(async () => {
+        const result = await post(photoAPI(issue, photo) + "/inspect", {confidence, filter});
+        if (activeIssue === issue && activePhoto === photo && !editing) {
+            activeRun = result.id;
+            annotated = true;
+        }
+        await refresh();
+    }).catch(error => message(error.message, true)).finally(() => {
+        queued -= 1;
+        el("queueCount").textContent = queued ? queued + " queued" : "";
+    });
+}
+
+async function upload(issue, file, view, damageCloseup = el("damageCapture").checked, select = true) {
+    const photo = await request("/api/issues/" + issue + "/photos", {method: "POST",
+        headers: {"X-Comic-Client": "1", "X-Photo-Name": encodeURIComponent(file.name), "X-Photo-View": view,
+            "X-Photo-Purpose": damageCloseup ? "damage_closeup" : "inspection"},
+        body: file});
+    if (select && activeIssue === issue) {
+        activePhoto = photo.id;
+        activeRun = "";
+        annotated = false;
+        editing = false;
+    }
+    if (el("autoInspect").checked && !damageCloseup && !photo.duplicate) addInspection(issue, photo.id);
+    return photo;
+}
+
+async function importBatch(items, damageCloseup) {
+    if (!activeIssue || !items.length || importing) return;
+    const issue = activeIssue, view = views[shot];
+    importing = true;
+    el("import").disabled = true;
+    el("importDamage").disabled = true;
+    let added = 0, duplicates = 0, firstTraining = "", firstExistingTraining = "", errors = [];
+    for (const file of items) {
+        try {
+            const photo = await upload(issue, file, view, damageCloseup, !damageCloseup);
+            if (photo.duplicate) {
+                duplicates++;
+                if (photo.purpose === "damage_closeup" && !firstExistingTraining) firstExistingTraining = photo.id;
+            } else {
+                added++;
+                if (photo.purpose === "damage_closeup" && !firstTraining) firstTraining = photo.id;
+            }
+        } catch (error) {
+            errors.push(file.name + ": " + error.message);
+        }
+    }
+    importing = false;
+    render();
+    await refresh();
+    const target = firstTraining || firstExistingTraining;
+    if (damageCloseup && target && activeIssue === issue) openPhoto(target);
+    message("Imported " + added + (duplicates ? " · " + duplicates + " already saved" : "") +
+        (errors.length ? " · " + errors.join(" · ") : "."), !!errors.length);
+}
+
+async function startCamera() {
+    if (!navigator.mediaDevices?.getUserMedia) {
+        message("Webcam access needs a browser on the local inspection page.", true);
+        return;
+    }
+    stopCamera();
+    el("start").disabled = true;
+    try {
+        const choice = el("cameras").value;
+        const video = {width: {ideal: 1920}, height: {ideal: 1080}};
+        if (choice) video.deviceId = {exact: choice};
+        stream = await navigator.mediaDevices.getUserMedia({video, audio: false});
+        el("camera").srcObject = stream;
+        el("camera").hidden = false;
+        el("cameraEmpty").hidden = true;
+        el("guide").hidden = false;
+        el("shotLabel").hidden = false;
+        el("stop").disabled = false;
+        const devices = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "videoinput");
+        el("cameras").replaceChildren(...devices.map((d, index) => new Option(d.label || "Camera " + (index + 1), d.deviceId)));
+        el("cameras").value = stream.getVideoTracks()[0].getSettings().deviceId || devices[0]?.deviceId || "";
+        el("cameras").hidden = devices.length < 2;
+        el("cameraState").textContent = "Waiting for the camera frame.";
+        render();
+        el("camera").play().catch(error => message("Camera preview could not start. " + error.message, true));
+    } catch (error) {
+        stopCamera();
+        message("Camera unavailable. Check browser camera permission or import photos. " + error.message, true);
+    } finally {
+        el("start").disabled = false;
+    }
+}
+
+function stopCamera() {
+    stream?.getTracks().forEach(track => track.stop());
+    stream = null;
+    el("camera").srcObject = null;
+    el("camera").hidden = true;
+    el("guide").hidden = true;
+    el("shotLabel").hidden = true;
+    el("cameraEmpty").hidden = false;
+    el("stop").disabled = true;
+    el("shutter").disabled = true;
+    el("cameraState").textContent = "";
+    lastSample = null;
+    lastCapture = null;
+    steady = 0;
+}
+
+function sample() {
+    const video = el("camera");
+    if (!stream || video.readyState < 2) return null;
+    const ctx = sampleCanvas.getContext("2d", {willReadFrequently: true});
+    ctx.drawImage(video, 0, 0, sampleCanvas.width, sampleCanvas.height);
+    const rgba = ctx.getImageData(0, 0, sampleCanvas.width, sampleCanvas.height).data;
+    const data = new Uint8Array(rgba.length / 4);
+    let light = 0, detail = 0;
+    for (let i = 0; i < data.length; i++) {
+        data[i] = (rgba[4*i] * 3 + rgba[4*i+1] * 6 + rgba[4*i+2]) / 10;
+        light += data[i];
+        if (i >= 96 && i % 96) detail += Math.abs(data[i] - data[i-1]) + Math.abs(data[i] - data[i-96]);
+    }
+    return {data, light: light / data.length, detail: detail / (2 * data.length)};
+}
+
+function difference(a, b) {
+    let total = 0;
+    for (let i = 0; i < a.length; i++) total += Math.abs(a[i] - b[i]);
+    return total / a.length;
+}
+
+async function capture(sign = null) {
+    const video = el("camera");
+    if (savingShot || !activeIssue || !stream || video.readyState < 2) return;
+    savingShot = true;
+    el("shutter").disabled = true;
+    const issue = activeIssue, view = views[shot], selectedShot = shot;
+    lastCapture = sign || sample()?.data || null;
+    captureCanvas.width = video.videoWidth;
+    captureCanvas.height = video.videoHeight;
+    captureCanvas.getContext("2d").drawImage(video, 0, 0);
+    try {
+        const blob = await new Promise(resolve => captureCanvas.toBlob(resolve, "image/jpeg", 0.97));
+        if (!blob) throw new Error("The camera could not save a frame.");
+        const file = new File([blob], view.replaceAll(" ", "-") + "-" + Date.now() + ".jpg", {type: "image/jpeg"});
+        const photo = await upload(issue, file, view);
+        if (!photo.duplicate && activeIssue === issue && el("advance").checked && shot === selectedShot) {
+            setShot(Math.min(shot + 1, views.length - 1));
+        }
+        await refresh();
+        if (photo.purpose === "damage_closeup" && activeIssue === issue) {
+            drawing = true;
+            el("annotationType").value = "damage";
+            render();
+        }
+        message(photo.duplicate ? "That frame was already saved." : "Saved " + names[selectedShot].toLowerCase() + ".");
+    } catch (error) {
+        message(error.message, true);
+        lastCapture = null;
+    } finally {
+        savingShot = false;
+        steady = 0;
+        render();
+    }
+}
+
+setInterval(() => {
+    if (!stream || !el("autoCapture").checked || el("damageCapture").checked || savingShot) return;
+    if (!activeIssue) {
+        el("cameraState").textContent = "Add or select a comic issue first.";
+        return;
+    }
+    const frame = sample();
+    if (!frame) return;
+    const movement = lastSample ? difference(frame.data, lastSample) : Infinity;
+    lastSample = frame.data;
+    if (lastCapture && difference(frame.data, lastCapture) < 7) {
+        steady = 0;
+        el("cameraState").textContent = "Change the view for the next shot.";
+    } else if (frame.light < 38 || frame.light > 225 || frame.detail < 3) {
+        steady = 0;
+        el("cameraState").textContent = "Improve lighting or move the comic into focus.";
+    } else if (movement > 2.9) {
+        steady = 0;
+        el("cameraState").textContent = "Hold the comic still.";
+    } else {
+        steady++;
+        el("cameraState").textContent = steady >= 5 ? "Capturing…" : "Hold still for hands-free capture.";
+        if (steady >= 5) capture(frame.data);
+    }
+}, 220);
+
+for (const [index, name] of names.entries()) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = name;
+    button.dataset.view = index;
+    button.onclick = () => setShot(index);
+    el("shots").append(button);
+    el("photoView").add(new Option(name, views[index]));
+}
+el("newIssue").onclick = () => el("issueDialog").showModal();
+el("cancelIssue").onclick = () => el("issueDialog").close();
+el("issueForm").onsubmit = async event => {
+    event.preventDefault();
+    try {
+        const issue = await post("/api/issues", Object.fromEntries(new FormData(event.target)));
+        activeIssue = issue.id;
+        activePhoto = "";
+        activeRun = "";
+        annotated = false;
+        setShot(0);
+        lastCapture = null;
+        el("issueDialog").close();
+        event.target.reset();
+        await refresh();
+    } catch (error) { el("issueError").textContent = error.message; }
+};
+el("issues").onchange = () => {
+    activeIssue = el("issues").value;
+    activePhoto = "";
+    activeRun = "";
+    editing = false;
+    annotated = false;
+    lastCapture = null;
+    setShot(nextView(currentIssue()));
+    render();
+};
+el("start").onclick = startCamera;
+el("stop").onclick = stopCamera;
+el("camera").onloadeddata = () => {
+    el("cameraState").textContent = "Ready for " + names[shot].toLowerCase() + ".";
+    render();
+};
+el("cameras").onchange = startCamera;
+el("shutter").onclick = () => capture();
+el("autoCapture").onchange = () => {
+    steady = 0;
+    lastSample = null;
+    el("cameraState").textContent = "";
+};
+el("import").onclick = () => { importForTraining = false; el("files").click(); };
+el("importDamage").onclick = () => { importForTraining = true; el("files").click(); };
+el("damageCapture").onchange = () => {
+    el("damageHelp").hidden = !el("damageCapture").checked;
+    if (el("damageCapture").checked) el("autoCapture").checked = false;
+};
+el("files").onchange = () => {
+    const files = [...el("files").files];
+    el("files").value = "";
+    importBatch(files, importForTraining).catch(error => message(error.message, true));
+};
+el("prevTraining").onclick = () => moveTraining(-1);
+el("nextTraining").onclick = () => moveTraining(1);
+window.addEventListener("keydown", event => {
+    if (event.ctrlKey || event.altKey || event.metaKey || event.repeat || el("issueDialog").open
+        || event.target.closest?.("input, select, textarea, [contenteditable]")) return;
+    if (currentPhoto()?.purpose !== "damage_closeup" || !drawing || draft) return;
+    if (event.key.toLowerCase() === "n") moveTraining(1);
+    if (event.key.toLowerCase() === "p") moveTraining(-1);
+});
+el("inspect").onclick = () => { if (activePhoto) addInspection(activeIssue, activePhoto); };
+el("inspectAll").onclick = () => { for (const photo of currentIssue()?.photos || []) addInspection(activeIssue, photo.id); };
+el("originalTab").onclick = () => { annotated = false; render(); };
+el("markedTab").onclick = () => { annotated = true; render(); };
+el("runs").onchange = () => { activeRun = el("runs").value; annotated = true; render(); };
+el("photoView").onchange = async () => {
+    try {
+        await post(photoAPI(activeIssue, activePhoto) + "/view", {view: el("photoView").value});
+        await refresh();
+    } catch (error) { message(error.message, true); }
+};
+el("editOutline").onclick = () => { editing = true; corners = []; annotated = false; render(); };
+el("cancelOutline").onclick = () => { editing = false; corners = []; render(); };
+el("preview").onclick = event => {
+    if (!editing || corners.length >= 4) return;
+    const box = event.currentTarget.getBoundingClientRect();
+    corners.push([(event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height]);
+    render();
+};
+async function saveOutline(next) {
+    try {
+        await post(photoAPI(activeIssue, activePhoto) + "/outline", {corners: next});
+        editing = false;
+        corners = [];
+        await refresh();
+        message(next ? "Outline saved. Inspect the photo to apply it." : "Saved outline cleared.");
+    } catch (error) { message(error.message, true); }
+}
+el("saveOutline").onclick = () => saveOutline(corners);
+el("clearOutline").onclick = () => saveOutline(null);
+window.addEventListener("pagehide", stopCamera);
+setShot(0);
+refresh().catch(error => message(error.message, true));
+request("/api/settings").then(settings => {
+    const confidence = Number(settings.confidence).toFixed(6);
+    el("confidence").value = settings.confidence;
+    el("activeModel").textContent = settings.model + " · " + settings.route + " · Default confidence " + confidence;
+}).catch(error => message(error.message, true));
+</script>
+</body>
+</html>

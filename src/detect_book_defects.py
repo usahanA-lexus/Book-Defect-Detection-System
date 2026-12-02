@@ -1,7 +1,7 @@
 ﻿"""Detect defects on a full photo or evaluate the optional book boundary filter."""
 
 # Functions in this file
-# - drawDetections(), savePreview(), detect(), validationPhotos(), validationPhoto()
+# - detect(), validationPhotos(), validationPhoto()
 # - edgeLabel(), evaluateBoundaryFilter(), detectMain(), evaluateMain(), main()
 
 import argparse
@@ -14,9 +14,10 @@ import sys
 import cv2
 import numpy as np
 
-from src.annotation_review import classes, colors, loadJson, saveJson
+from src.annotation_review import classes, loadJson, saveJson
 from src.book_region import (
-    acceptsPrediction, boxPolygon, fullFrameBoundary, openPhoto, overlapArea, predictBoxes, selectCorners,
+    acceptsPrediction, boxPolygon, drawDetections, fullFrameBoundary, openPhoto, overlapArea, predictBoxes,
+    savePreview, selectCorners,
 )
 from src.dataset_format import resolveInside, sha256File
 from src.dataset_utils import projectRoot
@@ -26,40 +27,6 @@ from src.train import pickDevice
 
 defaultWeights = projectRoot / "models/baseline/baseline/weights/best.pt"
 edgeClasses = ("tear", "chip", "crease")
-
-
-# Draw full-frame detections and an optional book outline on a copy of the input.
-def drawDetections(image, predictions, boundary=None, padded=None):
-    preview = image.copy()
-    line = max(2, round(max(image.shape[:2]) / 900))
-    font = max(0.5, line * 0.26)
-    if padded is not None:
-        cv2.polylines(preview, [np.rint(padded).astype(np.int32)], True, (125, 200, 55), line, cv2.LINE_AA)
-    if boundary is not None:
-        cv2.polylines(preview, [np.rint(boundary).astype(np.int32)], True, (255, 230, 45), line * 2, cv2.LINE_AA)
-        position = tuple(int(value) for value in np.rint(boundary[0]))
-        cv2.putText(preview, "Book boundary", (position[0], max(24 * line, position[1] - 4)),
-                    cv2.FONT_HERSHEY_SIMPLEX, font, (255, 230, 45), line, cv2.LINE_AA)
-    for p in reversed(predictions):
-        color = tuple(bytes.fromhex(colors[p["class"]][1:])[::-1])
-        outline = np.rint(p["original"]).astype(np.int32)
-        cv2.polylines(preview, [outline], True, color, line, cv2.LINE_AA)
-        x, y = (int(value) for value in outline[0])
-        label = f"{classes[p['class']]} {p['confidence']:.2f}"
-        (width, height), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, font, line)
-        y = max(height + 3 * line, y)
-        x = max(0, min(x, preview.shape[1] - width - 3 * line))
-        cv2.rectangle(preview, (x, y-height-3*line), (x+width+3*line, y), (28, 35, 42), -1)
-        cv2.putText(preview, label, (x+line, y-line), cv2.FONT_HERSHEY_SIMPLEX, font, color, line, cv2.LINE_AA)
-    return preview
-
-
-# Write a full-frame preview to a new result directory.
-def savePreview(path, image):
-    ok, payload = cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, 95])
-    if not ok:
-        raise RuntimeError(f"Could not encode {path.name}")
-    path.write_bytes(payload.tobytes())
 
 
 # Score the unchanged photo once and optionally keep only book-overlapping detections.
@@ -300,6 +267,10 @@ def main():
     args = sys.argv[1:]
     if args and args[0] == "evaluate":
         evaluateMain(args[1:])
+    elif args and args[0] == "comic":
+        from src.comic_inspection import main as comicMain
+
+        comicMain(args[1:])
     else:
         detectMain(args)
 

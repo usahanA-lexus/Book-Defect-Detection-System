@@ -11,6 +11,7 @@ __pycache__/
 !/models/*/.gitkeep
 /outputs/*/*
 !/outputs/*/.gitkeep
+/outputs/.retired-experiments/
 *.pt
 *.sqlite
 *.sqlite3
