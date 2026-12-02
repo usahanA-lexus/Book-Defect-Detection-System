@@ -1,5 +1,5 @@
 
-"""Import, capture, and inspect physical comic issues in a local browser."""
+"""Import, capture, and inspect books and comics in a local browser."""
 
 # Functions in this file
 # - token(), comicImage(), originalPixels(), reliableOutline(), inspectionRegion(), inspectionPlan()
@@ -300,7 +300,7 @@ class ComicStore:
         folder = self.root / token(key)
         record = loadJson(folder / "issue.json")
         if record is None:
-            raise FileNotFoundError("Comic issue not found.")
+            raise FileNotFoundError("Book record not found.")
         return folder, record
 
     # Return the saved photos and inspection histories for the issue picker and gallery.
@@ -349,11 +349,11 @@ class ComicStore:
     # Save uploads atomically and reuse the original when enrolling a known photo for training.
     def addPhoto(self, issue, data, name, view, purpose="inspection"):
         if view not in views:
-            raise ValueError("Choose a valid comic photograph view.")
+            raise ValueError("Choose a valid book photograph view.")
         if purpose not in ("inspection", "damage_closeup"):
             raise ValueError("Choose a valid capture purpose.")
         if purpose == "damage_closeup" and issue in self.holdoutIssues:
-            raise ValueError("This issue is held out for validation. Choose a different physical issue for training.")
+            raise ValueError("This book is held out for validation. Choose a different copy for training.")
         digest = sha256(data).hexdigest()
         with self.lock:
             folder, _ = self.issue(issue)
@@ -387,7 +387,7 @@ class ComicStore:
         folder = parent / token(photo)
         record = loadJson(folder / "photo.json")
         if record is None:
-            raise FileNotFoundError("Comic photograph not found.")
+            raise FileNotFoundError("Book photograph not found.")
         return folder, record
 
     # Save optional corners in normalized display coordinates so retiming cannot change the geometry.
@@ -407,7 +407,7 @@ class ComicStore:
     # Let a batch-imported photo be moved to the right view without changing its history.
     def changeView(self, issue, photo, view):
         if view not in views:
-            raise ValueError("Choose a valid comic photograph view.")
+            raise ValueError("Choose a valid book photograph view.")
         with self.lock:
             folder, record = self.photo(issue, photo)
             record["view"] = view
@@ -525,7 +525,7 @@ class ComicStore:
                 # Load on first inspection so capture and imports work independently of initialization.
                 if self.model is None:
                     if sha256File(self.weights) != self.weightsHash:
-                        raise ValueError("The B2 checkpoint changed after launch. Restart comic inspection.")
+                        raise ValueError("The model checkpoint changed after launch. Restart Book Inspection.")
                     os.environ.setdefault("YOLO_CONFIG_DIR", str(self.root / ".ultralytics"))
                     from ultralytics import YOLO
 
@@ -635,7 +635,7 @@ def handlerFor(store):
 
         def do_POST(self):
             if not self.local() or self.headers.get("X-Comic-Client") != "1":
-                return self.response({"error": "Use the local comic inspection page."}, 403)
+                return self.response({"error": "Use the local Book Inspection page."}, 403)
             try:
                 from urllib.parse import unquote
 
@@ -703,7 +703,7 @@ def main(argv=None):
                            confidence=confidence, route=route)
         with ThreadingHTTPServer(("127.0.0.1", args.port), handlerFor(store)) as server:
             url = f"http://127.0.0.1:{server.server_address[1]}"
-            print(f"Comic inspection is ready at {url}", flush=True)
+            print(f"Book Inspection is ready at {url}", flush=True)
             if not args.no_browser:
                 webbrowser.open(url)
             server.serve_forever()

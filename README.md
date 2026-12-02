@@ -4,17 +4,17 @@ CS 559 at San Diego State University · Team Error 404 · Alexus Aguirre Arias a
 
 This project trains YOLOv8n to draw boxes around visible damage in photos of books and comics. Each box has a label, such as `crease` or `tear`.
 
-## Inspect a comic with your webcam
+## Book Inspection
 
-From the project folder, launch the local comic inspection app:
+From the project folder, launch the local Book Inspection app:
 
 ```powershell
-.\.venv\Scripts\python.exe -m src.detect_book_defects comic
+.\.venv\Scripts\python.exe -m src.detect_book_defects book
 ```
 
-Add an issue, start your camera, and allow camera access in the browser. The capture sequence goes from cover to back cover, spine, corners, and interior pages. **Take photo** saves the current view. Enable **Hands-free capture** to save a still, well-lit frame after you change the view. The app advances the view and queues an inspection after saving. You can also select a view and batch import photos from disk.
+Add a book or comic, start your camera, and allow camera access in the browser. The capture sequence goes from cover to back cover, spine, corners, and interior pages. **Take photo** saves the current view. Enable **Hands-free capture** to save a still, well-lit frame after you change the view. The app advances the view and queues an inspection after saving. You can also select a view and batch import photos from disk.
 
-The standard launch loads **C2 physical damage** in **full-frame** mode at **0.278165**. The app shows the model, route, and default confidence next to the editable confidence field. Alternate checkpoints require an explicit `--weights` path. You can change the cutoff and inspect again without retraining. The optional boundary filter uses a reliable cover outline or corners you save. Each issue, original photo, and inspection is saved locally under `datasets/comic_collection`.
+The standard launch loads **C2 physical damage** in **full-frame** mode at **0.278165**. C2 was evaluated on the held-out comic photos. The app shows the model, route, and default confidence next to the editable confidence field. Alternate checkpoints require an explicit `--weights` path. You can change the cutoff and inspect again without retraining. The optional boundary filter uses a reliable cover outline or corners you save. Each book record, original photo, and inspection is saved locally under `datasets/comic_collection`.
 
 In **Annotated**, use the four feedback buttons on the highlighted prediction. **False alarm: printed artwork/text** confirms only the area inside that box. **Mark whole photo damage-free** is a separate confirmation. The app creates empty YOLO labels for verified clean crops and saves physical damage and reader-added annotations separately.
 
@@ -22,7 +22,7 @@ The derived crops and manifests are under `datasets/comic_collection/.feedback_e
 
 Use **+** and **−** to zoom into a photo. Choose **Draw damage or annotation**, select the type, and drag a box on the image. **Delete photo** moves the photo, inspections, and derived crops to the local Trash. **Undo delete** restores the most recent photo deleted in the current session.
 
-Select a physical issue and click **Import damage photos** to add a batch. The first new photo opens ready to draw. Drag each box to save it immediately, then press **N** for the next photo or **P** for the previous one. For webcam photos, turn on **Training close-up** before capturing. Give new issues a title and issue number for split checks. The app keeps the full-resolution originals and uses your drawn boxes as the locations of the training defects.
+Select a book or comic and click **Import damage photos** to add a batch. The first new photo opens ready to draw. Drag each box to save it immediately, then press **N** for the next photo or **P** for the previous one. For webcam photos, turn on **Training close-up** before capturing. For comic training photos, include the title and issue number for split checks. The app keeps the full-resolution originals and uses your drawn boxes as the locations of the training defects.
 
 To run the comic experiments with an updated snapshot, use `python -m src.comic_training --revision r2` from the virtual environment. The existing runs and frozen validation photos stay in place. See `outputs/reports/comic-controlled-v1/report.md` for the initial diagnostic and comparison.
 

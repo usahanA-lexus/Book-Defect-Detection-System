@@ -267,10 +267,10 @@ def main():
     args = sys.argv[1:]
     if args and args[0] == "evaluate":
         evaluateMain(args[1:])
-    elif args and args[0] == "comic":
-        from src.comic_inspection import main as comicMain
+    elif args and args[0] in ("book", "comic"):
+        from src.comic_inspection import main as inspectionMain
 
-        comicMain(args[1:])
+        inspectionMain(args[1:])
     else:
         detectMain(args)
 

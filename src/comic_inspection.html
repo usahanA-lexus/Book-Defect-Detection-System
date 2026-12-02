@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Comic inspection</title>
+<title>Book Inspection</title>
 <style>
 :root{color-scheme:dark;--paper:#331b2a;--panel:#452438;--line:#6e415c;--ink:#fff1f7;--muted:#eed0e0;--gold:#ff9ec9;--teal:#ffc5e6;--red:#ffa2a0}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 "Segoe UI",sans-serif}button,input,select,textarea{font:inherit;color:inherit}button,select,input:not([type=checkbox]):not([type=range]),textarea{border:1px solid var(--line);border-radius:7px;background:#32182a;padding:9px 12px;min-width:0}button{cursor:pointer;font-weight:600}button:hover:not(:disabled){border-color:var(--gold)}button:disabled{cursor:default;opacity:.52}button.key{background:var(--gold);color:#39162b;border-color:transparent}button.secondary{background:var(--panel)}a{color:var(--teal);overflow-wrap:anywhere}h1,h2,h3,p{margin:0}h1{font:700 clamp(26px,4vw,43px)/1.05 Georgia,serif;letter-spacing:-.02em}h2{font:700 23px/1.2 Georgia,serif}h3{font-size:14px;color:var(--muted)}label{display:grid;gap:4px;color:var(--muted);font-size:13px}label.inline{display:inline-flex;align-items:center;gap:7px;font-size:14px}input[type=checkbox],input[type=range]{accent-color:var(--gold)}textarea{resize:vertical}main{max-width:1500px;margin:auto;padding:28px clamp(14px,3vw,43px) 48px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:20px;border-bottom:1px solid var(--line)}.issueControls{display:flex;flex-wrap:wrap;gap:8px;align-items:end;justify-content:flex-end}.issueControls select{max-width:min(46vw,410px)}.grid{display:grid;grid-template-columns:minmax(310px,1fr) minmax(360px,1.16fr);gap:22px;padding-top:22px}.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;min-width:0;align-self:start}.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.space{justify-content:space-between}.pad{margin-top:12px}.muted{color:var(--muted);font-size:13px}.camera{display:grid;place-items:center;position:relative;background:#271621;aspect-ratio:16/10;border:1px solid var(--line);border-radius:8px;overflow:hidden}.camera video{object-fit:contain;width:100%;height:100%;position:absolute;inset:0}.cameraStatus{color:var(--teal);min-height:1.5em}.camera .guide{position:absolute;inset:11%;border:1px solid #ff9ec988;border-radius:3px;pointer-events:none}.camera .shotLabel{position:absolute;left:11px;bottom:8px;font-size:12px;background:#381c31e8;color:#fff0f7;padding:4px 8px;border-radius:4px;pointer-events:none}.shots{display:flex;gap:6px;flex-wrap:wrap}.shots button{font-size:13px;padding:5px 9px}.shots .current{border-color:var(--gold);color:var(--gold)}.border{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}.photos{display:flex;gap:8px;overflow:auto;padding:7px 0 10px}.photos button{display:grid;min-width:94px;text-align:left;gap:4px;padding:5px;color:var(--muted);font-size:12px}.photos button[aria-pressed=true]{border-color:var(--teal);color:var(--ink)}.photos img{width:82px;height:58px;object-fit:cover;background:#271621;border-radius:3px}.viewer{position:relative;display:table;margin:0 auto;max-width:100%;line-height:0}.viewer img{max-width:100%;max-height:510px;display:block;margin:auto}.viewer.editing{cursor:crosshair}.dot{position:absolute;width:13px;height:13px;border-radius:50%;background:var(--gold);transform:translate(-50%,-50%);border:2px solid #222;pointer-events:none}.preview{border-radius:8px;overflow:hidden;background:#271621;min-height:130px}.empty{padding:36px 12px;text-align:center;color:var(--muted)}.tabs button[aria-pressed=true]{background:#593449;border-color:#c985aa}.result{font-size:14px;color:var(--teal)}.state{min-height:1.5em;color:var(--teal);overflow-wrap:anywhere}.error{color:var(--red)}.score{width:110px}.queue{font-size:13px;color:var(--teal)}dialog{background:#452438;color:var(--ink);border:1px solid var(--line);border-radius:12px;width:min(520px,90vw);padding:22px}dialog::backdrop{background:#080909b9}dialog form{display:grid;gap:12px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}[hidden]{display:none!important}
@@ -15,10 +15,10 @@
 <body>
 <main>
   <header class="top">
-    <h1>Comic inspection</h1>
+    <h1>Book Inspection</h1>
     <div class="issueControls">
-      <label>Physical comic issue<select id="issues"></select></label>
-      <button id="newIssue" class="key" type="button">Add issue</button>
+      <label>Book or comic<select id="issues"></select></label>
+      <button id="newIssue" class="key" type="button">Add book</button>
     </div>
   </header>
   <div id="issueNotes" class="muted pad" hidden></div>
@@ -27,7 +27,7 @@
       <div class="bar space"><h2>Capture</h2><span id="queueCount" class="queue" aria-live="polite"></span></div>
       <div class="shots pad" id="shots" aria-label="Photo view"></div>
       <div class="camera pad">
-        <span id="cameraEmpty" class="muted">Start the camera to capture a comic.</span>
+        <span id="cameraEmpty" class="muted">Start the camera to photograph a book.</span>
         <video id="camera" autoplay muted playsinline hidden></video>
         <div id="guide" class="guide" hidden></div>
         <span id="shotLabel" class="shotLabel" hidden></span>
@@ -44,7 +44,7 @@
         <label class="inline"><input type="checkbox" id="autoInspect" checked> Inspect after saving</label>
         <label class="inline"><input type="checkbox" id="damageCapture"> Training close-up</label>
       </div>
-      <p id="damageHelp" class="muted pad" hidden>Frame one damaged area tightly. After saving, draw a box around each visible defect in the close-up. Keep photos of held-out issues in their original issue records.</p>
+      <p id="damageHelp" class="muted pad" hidden>Frame one damaged area tightly. After saving, draw a box around each visible defect in the close-up. Keep photos from held-out books in their existing records.</p>
       <p id="cameraState" class="cameraStatus pad" aria-live="polite"></p>
       <div class="border">
         <div class="bar space">
@@ -67,7 +67,7 @@
         <button id="inspect" type="button" class="key">Inspect photo</button>
         <button id="inspectAll" type="button">Inspect all photos</button>
       </div>
-      <div id="photos" class="photos" aria-label="Issue photographs"></div>
+      <div id="photos" class="photos" aria-label="Book photographs"></div>
       <div id="details" hidden>
         <div class="bar space">
           <div class="bar tabs">
@@ -142,13 +142,13 @@
 </main>
 <dialog id="issueDialog">
   <form id="issueForm">
-    <h2>Add a physical issue</h2>
+    <h2>Add a book or comic</h2>
     <label>Title <input name="title" maxlength="140"></label>
-    <div class="fields"><label>Issue number <input name="issue_number" maxlength="40"></label>
+    <div class="fields"><label>Comic issue number (optional) <input name="issue_number" maxlength="40"></label>
       <label>Publication year <input name="publication_year" inputmode="numeric" maxlength="4" pattern="[0-9]{4}"></label></div>
     <label>Condition notes <textarea name="condition_notes" maxlength="3000" rows="3"></textarea></label>
     <div id="issueError" class="state error"></div>
-    <div class="bar"><button class="key" type="submit">Save issue</button><button id="cancelIssue" type="button">Cancel</button></div>
+    <div class="bar"><button class="key" type="submit">Save book</button><button id="cancelIssue" type="button">Cancel</button></div>
   </form>
 </dialog>
 <script>
@@ -200,7 +200,7 @@ function moveTraining(step) {
     if (photos[index + step]) openPhoto(photos[index + step].id);
 }
 function issueName(issue) {
-    return [issue.title || "Untitled comic", issue.issue_number && "#" + issue.issue_number, issue.publication_year]
+    return [issue.title || "Untitled book", issue.issue_number && "#" + issue.issue_number, issue.publication_year]
         .filter(Boolean).join(" · ");
 }
 function media(issue, photo) { return "/files/" + issue + "/" + photo; }
@@ -238,7 +238,7 @@ function setShot(next) {
 function render() {
     const issue = currentIssue();
     el("issues").replaceChildren(...(issues.length ? issues.map(item => new Option(issueName(item), item.id))
-        : [new Option("No issues yet", "")]));
+        : [new Option("No books yet", "")]));
     el("issues").value = activeIssue;
     const issueNotes = [issue?.held_out && "Held out for validation", issue?.condition_notes].filter(Boolean).join(" · ");
     el("issueNotes").textContent = issueNotes;
@@ -735,7 +735,7 @@ async function capture(sign = null) {
 setInterval(() => {
     if (!stream || !el("autoCapture").checked || el("damageCapture").checked || savingShot) return;
     if (!activeIssue) {
-        el("cameraState").textContent = "Add or select a comic issue first.";
+        el("cameraState").textContent = "Add or select a book first.";
         return;
     }
     const frame = sample();
@@ -747,10 +747,10 @@ setInterval(() => {
         el("cameraState").textContent = "Change the view for the next shot.";
     } else if (frame.light < 38 || frame.light > 225 || frame.detail < 3) {
         steady = 0;
-        el("cameraState").textContent = "Improve lighting or move the comic into focus.";
+        el("cameraState").textContent = "Improve lighting or move the book into focus.";
     } else if (movement > 2.9) {
         steady = 0;
-        el("cameraState").textContent = "Hold the comic still.";
+        el("cameraState").textContent = "Hold the book still.";
     } else {
         steady++;
         el("cameraState").textContent = steady >= 5 ? "Capturing…" : "Hold still for hands-free capture.";
