@@ -59,10 +59,13 @@
     <section class="card">
       <div class="bar space"><h2>Inspection</h2><span class="muted" id="photoCount"></span></div>
       <div class="bar pad">
-        <label>Confidence <input id="confidence" class="score" type="number" min="0.001" max="1" step="any" value="0.278165"></label>
+        <label>Preset <select id="preset" disabled></select></label>
+        <label>Confidence <input id="confidence" class="score" type="number" min="0.001" max="1" step="any" disabled></label>
         <label class="inline"><input type="checkbox" id="filter" checked> Book boundary</label>
       </div>
       <p class="muted pad" id="activeModel" aria-live="polite"></p>
+      <p class="muted pad" id="presetValidation" hidden></p>
+      <p class="state pad" id="sensitivityNote" hidden>High-sensitivity boxes are uncertain. Confirm visible damage before relying on them.</p>
       <div class="bar pad">
         <button id="inspect" type="button" class="key">Inspect photo</button>
         <button id="inspectAll" type="button">Inspect all photos</button>
@@ -153,8 +156,9 @@
 </dialog>
 <script>
 const el = id => document.getElementById(id);
-const views = ["cover", "back cover", "spine", "corners", "interior page"];
-const names = ["Cover", "Back cover", "Spine", "Corners", "Interior page"];
+const views = ["cover", "back cover", "spine", "corners", "interior page", "close-up"];
+const names = ["Cover", "Back cover", "Spine", "Corners", "Interior page", "Close-up"];
+let presets = {};
 let issues = [], activeIssue = "", activePhoto = "", activeRun = "", annotated = false;
 let shot = 0, stream = null, savingShot = false, queued = 0, queue = Promise.resolve();
 let importing = false, importForTraining = false, refreshVersion = 0;
@@ -235,6 +239,26 @@ function setShot(next) {
     }
 }
 
+function showInspectionSettings() {
+    const preset = presets[el("preset").value];
+    if (!preset) return;
+    const value = el("confidence").valueAsNumber;
+    const threshold = Number.isFinite(value) ? value.toFixed(6) : "Enter a confidence";
+    el("activeModel").textContent = preset.label + " · " + preset.model + " · " + preset.route + " · Confidence " + threshold;
+    const validation = el("presetValidation");
+    validation.hidden = !(preset.validation && value === preset.confidence && el("filter").checked);
+    validation.textContent = validation.hidden ? "" : "Validation only · " + preset.validation[0] + "/8 defects matched · "
+        + preset.validation[1] + " false positives across 30 photos";
+    el("sensitivityNote").hidden = !(preset.uncertain || (preset.uncertain_below != null && value <= preset.uncertain_below));
+}
+
+function changePreset() {
+    const preset = presets[el("preset").value];
+    if (!preset) return;
+    el("confidence").value = preset.confidence;
+    showInspectionSettings();
+}
+
 function render() {
     const issue = currentIssue();
     el("issues").replaceChildren(...(issues.length ? issues.map(item => new Option(issueName(item), item.id))
@@ -272,8 +296,8 @@ function render() {
         el("damageHelp").hidden = true;
     }
     el("shutter").disabled = !issue || !stream || !el("camera").videoWidth || savingShot;
-    el("inspect").disabled = !photo;
-    el("inspectAll").disabled = !photos.length;
+    el("inspect").disabled = !photo || !el("preset").value;
+    el("inspectAll").disabled = !photos.length || !el("preset").value;
     for (const id of ["details", "viewer", "links", "outlineActions", "photoActions"]) el(id).hidden = !photo;
     el("photoEmpty").hidden = !!photo;
     el("undoDelete").hidden = !lastDeleted;
@@ -296,7 +320,8 @@ function render() {
     const run = photo.runs.find(item => item.id === activeRun) || photo.runs[0];
     activeRun = run?.id || "";
     el("runs").replaceChildren(...(photo.runs.length ? photo.runs.map(item => new Option(
-        new Date(item.time).toLocaleString() + " · " + Number(item.confidence).toFixed(3), item.id))
+        new Date(item.time).toLocaleString() + " · " + item.model + " · " + Number(item.confidence).toFixed(6)
+        + (item.uncertain ? " · uncertain" : ""), item.id))
         : [new Option("No saved inspection", "")]));
     el("runs").value = activeRun;
     el("runs").disabled = !run;
@@ -305,7 +330,8 @@ function render() {
     el("preview").alt = photo.name + " · " + photo.view;
     const previewURL = annotated && run && !editing && !drawing ? base + "/" + run.id + "/annotated.jpg" : base + "/preview.jpg";
     if (el("preview").getAttribute("src") !== previewURL) el("preview").src = previewURL;
-    el("result").textContent = run ? run.count + " potential damage predictions · " + run.mode : "";
+    el("result").textContent = run ? run.count + (run.uncertain ? " uncertain suggestions" : " potential damage predictions")
+        + " · " + run.mode : "";
     const manualDamage = (photo.annotations || []).filter(box => box.decision === "damage").length;
     if (photo.purpose === "damage_closeup") {
         const items = trainingPhotos();
@@ -560,6 +586,11 @@ el("cleanPhoto").onclick = () => saveFeedback(null, true);
 el("yellowPhoto").onclick = () => saveFeedback(null, true, "yellow_page");
 
 function addInspection(issue, photo) {
+    const preset = el("preset").value;
+    if (!preset) {
+        message("Inspection settings are still loading.", true);
+        return;
+    }
     const confidence = el("confidence").valueAsNumber;
     if (!Number.isFinite(confidence) || confidence < 0.001 || confidence > 1) {
         message("Enter a confidence from 0.001 to 1.", true);
@@ -569,8 +600,9 @@ function addInspection(issue, photo) {
     queued += 1;
     el("queueCount").textContent = queued + " queued";
     queue = queue.then(async () => {
-        const result = await post(photoAPI(issue, photo) + "/inspect", {confidence, filter});
-        if (activeIssue === issue && activePhoto === photo && !editing) {
+        const result = await post(photoAPI(issue, photo) + "/inspect", {preset, confidence, filter});
+        if (activeIssue === issue && activePhoto === photo && !editing && !draft) {
+            drawing = false;
             activeRun = result.id;
             annotated = true;
         }
@@ -618,8 +650,12 @@ async function importBatch(items, damageCloseup) {
         }
     }
     importing = false;
-    render();
-    await refresh();
+    try {
+        await refresh();
+    } catch (error) {
+        render();
+        throw error;
+    }
     const target = firstTraining || firstExistingTraining;
     if (damageCloseup && target && activeIssue === issue) openPhoto(target);
     message("Imported " + added + (duplicates ? " · " + duplicates + " already saved" : "") +
@@ -860,10 +896,17 @@ el("clearOutline").onclick = () => saveOutline(null);
 window.addEventListener("pagehide", stopCamera);
 setShot(0);
 refresh().catch(error => message(error.message, true));
+el("preset").onchange = changePreset;
+el("confidence").oninput = showInspectionSettings;
+el("filter").onchange = showInspectionSettings;
 request("/api/settings").then(settings => {
-    const confidence = Number(settings.confidence).toFixed(6);
-    el("confidence").value = settings.confidence;
-    el("activeModel").textContent = settings.model + " · " + settings.route + " · Default confidence " + confidence;
+    presets = settings.presets;
+    el("preset").replaceChildren(...Object.entries(presets).map(([id, preset]) => new Option(preset.label, id)));
+    el("preset").value = settings.default_preset;
+    el("preset").disabled = false;
+    el("confidence").disabled = false;
+    changePreset();
+    render();
 }).catch(error => message(error.message, true));
 </script>
 </body>

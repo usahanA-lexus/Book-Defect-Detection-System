@@ -4,18 +4,19 @@ Record the dataset project, export version, and ZIP hash for each run. Include t
 
 | Experiment | Status | Dataset and split | Configuration | Evaluation and weights |
 | --- | --- | --- | --- | --- |
-| Model A · smoke test | Complete | Damagecriteria export v1. 24 train and 12 validation images. | Pretrained YOLOv8n, 1 epoch, 640 px, batch 4, seed 42, RTX 3080 | Precision, recall, mAP@50, and mAP@50–95 were all 0 on the smoke validation subset. [Metrics](models/baseline/smoke/results.csv) · [Checkpoint](models/baseline/smoke/weights/best.pt) |
+| Model A · smoke test | Complete | Damagecriteria export v1. 24 train and 12 validation images. | Pretrained YOLOv8n, 1 epoch, 640 px, batch 4, seed 42, RTX 3080 | Precision, recall, mAP@50, and mAP@50–95 were all 0 on the smoke validation subset. [Metrics](models/baseline/smoke/results.csv) |
 | Model A · full baseline | Evaluated | Damagecriteria fork, YOLOv8 export v1. 676 train, 193 validation, 92 test. | Pretrained YOLOv8n, 50 epochs, 640 px, batch 8, seed 42, RTX 3080 | Held-out precision 19.26%, recall 4.04%, mAP@50 2.66%, mAP@50–95 0.91%. [Metrics](outputs/reports/baseline-test/evaluation.json) · [Checkpoint](models/baseline/baseline/weights/best.pt) |
 | Model A · reviewed dataset | Evaluated | Damagecriteria export v1 with 12 photo pairs reviewed. 670 train, 187 validation, 92 test. | Pretrained YOLOv8n, 50 epochs, 640 px, batch 8, seed 42, RTX 3080 | Held-out precision 31.14%, recall 2.57%, mAP@50 2.16%, mAP@50–95 0.71%. [Metrics](outputs/reports/review-comparison/reviewed-test/evaluation.json) · [Checkpoint](models/baseline/reviewed/baseline/weights/best.pt) |
-| Model B · comic fine-tuning | Planned | Team comic photos and annotations pending | Fine-tune Model A using the comic training split | Pending |
+| Comic adaptation · final C3-r2 | Evaluated | 441 training views and 30 validation photos from two held-out issues. | B2 initialization, 45 epochs, 640 px, batch 8, seed 42 | Full frame at 0.173405 found 1 of 8 defects with 19 false positives. [Final report](reports/final-demo%20as%20of%2012_02_26/README.md) |
+| Comic adaptation · C3-r2 TTA | Reproduced | Same frozen 30-photo validation split and eight labels. | Same checkpoint, 640 px full frame with test-time augmentation | Balanced found 1 of 8 defects with 13 false positives. High sensitivity found 2 of 8 with 31 false positives. [Exact preset metrics](reports/final-demo%20as%20of%2012_02_26/tta-validation.json) |
 
-Compare both models on the same held-out comic test split. Keep images of each physical comic in a single split.
+Comic comparisons used the same two held-out validation issues. The separate final test set was kept sealed.
 
 ## Public dataset v1 inspection
 
 The verified ZIP SHA-256 is b664657d1c6fc8ae187e257291db45bafe13d9665ad625a860ba81d903bf668b. All 961 images decoded and had label files. The detection box audit accepted 3,236 of 3,281 annotation rows. It flagged 37 boxes with normalized edge overruns smaller than 0.000003 and 8 polygon-format rows with normalized, nonzero-area geometry. The inspector found zero exact image duplicates across splits.
 
-The annotated samples show a hand-drawn circle around printed text in the annotations class and clusters of specks in the spot class. A mark example overlaps the background and cover artwork, so that class needs further review before any class mapping decision. [Local inspection report](outputs/reports/Book-Defect-Detection.v1i.yolov8/20261130T224234900676Z/inspection.md)
+The annotated samples show a hand-drawn circle around printed text in the annotations class and clusters of specks in the spot class. A mark example overlaps the background and cover artwork, so that class needs further review before any class mapping decision. [Roboflow export audit](reports/roboflow-v1/inspection.md)
 
 Preparation preserved the three splits and retained 3,023 boxes across eight classes. It removed the barcode and label annotations, clipped 35 retained boxes with rounding-sized edge overflows, and converted eight normalized polygons to boxes. The prepared data passed cross-split checks for identical image bytes and matching Roboflow source filenames. [Preparation summary](datasets/processed/baseline/preparation.json)
 

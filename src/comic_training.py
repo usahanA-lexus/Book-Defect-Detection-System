@@ -2,7 +2,7 @@
 
 # Functions in this file
 # - prepareMix(), scoringInputs(), sourceRows(), auditTiles(), prepareSanity(), train(), loadRouteImage(), scoreRoutes(), checkSanity()
-# - importedPositives(), cropWindows(), prepareControlled(), groupScores()
+# - importedCloseups(), cropWindows(), prepareControlled(), groupScores()
 # - chooseOperatingPoint(), drawTargetExamples(), compare(), writeReport(), main()
 
 import argparse
@@ -21,8 +21,9 @@ import numpy as np
 
 from src.annotation_review import loadJson, requireJsonObject, saveJson
 from src.book_region import openPhoto
-from src.comic_inspection import (comicImage, defaultCollection, defaultConfidence, defaultWeights, inspectionPlan,
-                                  inspectionRegion, loadFeedback, originalPixels, pilotData as pilot)
+from src.comic_inspection import (comicImage, defaultCollection, defaultConfidence, defaultWeights, demoConfidence,
+                                  demoWeights, demoWeightsHash, inspectionPlan, inspectionRegion, loadFeedback,
+                                  originalPixels, pilotData as pilot)
 from src.compare_curated import drawTaxonomyExamples
 from src.curate_dataset import fingerprint
 from src.dataset_format import DatasetError, sha256File
@@ -35,7 +36,7 @@ from src.train import pickDevice, trainingData
 
 
 names: dict[int, str] = dict(enumerate(binaryNames))
-cutoffs = (0.001, 0.01, 0.03, 0.05, 0.10, 0.25, defaultConfidence)
+cutoffs = (0.001, 0.01, 0.03, 0.05, 0.10, 0.25, demoConfidence, defaultConfidence)
 mixed = tileData.parent / "comic_pilot_mix_v1"
 pilotRun = tileRun.parent / "comic-pilot-v1"
 dataRoot = mixed.parent / "comic_controlled_v1"
@@ -262,20 +263,20 @@ def scoreRoutes(checkpoint, sources, geometry, destination, routes, *, details=T
 
 
 # Require the scratch detector to recover a majority of the exact training targets before continuing.
-def checkSanity(run, sources):
+def checkSanity(run, sources, destination):
     sources, geometry = scoringInputs(sources)
-    results = scoreRoutes(run / "weights/best.pt", sources, geometry, reportRoot / "sanity", ("direct", "app"))
+    results = scoreRoutes(run / "weights/best.pt", sources, geometry, destination / "sanity", ("direct", "app"))
     direct, app = [result["thresholds"]["0.05"]["tp"] for result in results.values()]
     passed = direct >= 16 and app >= 16
-    saveJson(reportRoot / "sanity.json", {"passed": passed, "cutoff": 0.05, "minimum_correct": 16,
+    saveJson(destination / "sanity.json", {"passed": passed, "cutoff": 0.05, "minimum_correct": 16,
              "train_photos": 10, "targets": 22, "results": {
                  name: {k: row[k] for k in ("overall", "thresholds", "timing_ms")} for name, row in results.items()}})
     print(f"Sanity diagnostic at confidence 0.05: direct {direct}/22, app {app}/22.", flush=True)
     return passed
 
 
-# Snapshot only manually drawn positive boxes on purpose-captured comic close-ups.
-def importedPositives(manifest):
+# Import handwritten boxes or an explicit whole-photo clean confirmation.
+def importedCloseups(manifest):
     heldOut = set(manifest["validation_issues"])
     protected = {row["source_sha256"] for row in manifest["files"]}
     holdoutHashes = [fingerprint(pilot / row["image"])[0] for row in manifest["files"] if row["split"] == "val"]
@@ -301,7 +302,11 @@ def importedPositives(manifest):
         manual = list(ledger["manual"].values())
         boxes = [entry["xyxy"] for entry in manual
                  if entry["decision"] == "damage" and entry["photo_sha256"] == photo["sha256"]]
-        if not boxes or any(entry["decision"] == "uncertain" for entry in ledger["boxes"].values()):
+        decisions = [entry["decision"] for entry in (*manual, *ledger["boxes"].values())]
+        cleanRecord = ledger["clean"]
+        clean = (cleanRecord is not None and cleanRecord["photo_sha256"] == photo["sha256"]
+                 and "damage" not in decisions and "uncertain" not in decisions)
+        if (not boxes and not clean) or "uncertain" in decisions:
             continue
         original = folder / photo["original"]
         data = original.read_bytes()
@@ -313,18 +318,20 @@ def importedPositives(manifest):
         image, _ = comicImage(BytesIO(data))
         if image.size != (photo["width"], photo["height"]):
             raise DatasetError(f"Imported source dimensions changed: {original}")
+        region = (0, 0, image.width, image.height)
+        pixels = np.array(boxes).reshape(-1, 4)
+        if boxes:
+            x1, y1 = pixels[:, :2].min(axis=0)
+            x2, y2 = pixels[:, 2:].max(axis=0)
+            padx, pady = max(8, (x2 - x1) // 5), max(8, (y2 - y1) // 5)
+            region = (max(0, x1 - padx), max(0, y1 - pady), min(image.width, x2 + padx), min(image.height, y2 + pady))
+            if min(region[2] - region[0], region[3] - region[1]) < 32:
+                continue
+            image = image.crop(region)
+            pixels = pixels - [region[0], region[1], region[0], region[1]]
         protected.add(photo["sha256"])
-        points = np.array(boxes)
-        x1, y1 = points[:, :2].min(axis=0)
-        x2, y2 = points[:, 2:].max(axis=0)
-        padx, pady = max(8, (x2 - x1) // 5), max(8, (y2 - y1) // 5)
-        region = (max(0, x1 - padx), max(0, y1 - pady), min(image.width, x2 + padx), min(image.height, y2 + pady))
-        if min(region[2] - region[0], region[3] - region[1]) < 32:
-            continue
-        cropped = image.crop(region)
-        pixels = points - [region[0], region[1], region[0], region[1]]
-        yield {"name": photo["id"], "issue": issue, "image": cv2.cvtColor(np.asarray(cropped), cv2.COLOR_RGB2BGR),
-               "pixel_boxes": pixels, "source_hash": photo["sha256"], "source_window": list(map(int, region))}
+        yield {"name": photo["id"], "issue": issue, "image": cv2.cvtColor(np.asarray(image), cv2.COLOR_RGB2BGR),
+               "pixel_boxes": pixels, "source_hash": photo["sha256"], "source_window": list(map(int, region)), "clean": clean}
 
 
 # Choose four positive windows using the same native sizes and positions as inference.
@@ -369,10 +376,14 @@ def prepareControlled(manifest, suffix=""):
     positives = sourceRows(manifest, "train", positiveOnly=True)
     hashList = requireJsonObject(mixed / "mix.json")["files"]
     skip = {name for row in positives for name in (f"images/train/{row['image'].name}", f"labels/train/{row['label'].name}")}
-    added = list(importedPositives(manifest))
+    added = list(importedCloseups(manifest))
+    cleanCount = sum(item["clean"] for item in added)
+    positiveCount = len(added) - cleanCount
     records = []
+    cleanViews = []
     files = {}
-    print(f"Freezing the controlled recipes with {len(added)} newly imported training close-ups.", flush=True)
+    print(f"Freezing the controlled recipes with {positiveCount} new damage photos and {cleanCount} confirmed clean photos.",
+          flush=True)
     with TemporaryDirectory(dir=dataRoot, prefix=".comic-control-") as temporary:
         stage = Path(temporary) / "recipes"
         stage.mkdir()
@@ -397,7 +408,13 @@ def prepareControlled(manifest, suffix=""):
                 image, boxes = item["image"], item["pixel_boxes"]
                 h, w = image.shape[:2]
                 full = (0, 0, w, h)
-                copies = [(full, set(range(len(boxes))))] * 5 if recipe == "c2" else cropWindows(w, h, boxes)
+                clean = item.get("clean", False)
+                if clean:
+                    copies = [(full, set())]
+                elif recipe == "c2":
+                    copies = [(full, set(range(len(boxes))))] * 5
+                else:
+                    copies = cropWindows(w, h, boxes)
                 for index, (window, selected) in enumerate(copies):
                     stem = f"comic_{item['name']}_{index}"
                     photo = root / "images/train" / (stem + ".jpg")
@@ -413,19 +430,21 @@ def prepareControlled(manifest, suffix=""):
                             raise DatasetError(f"Could not encode {photo.name}.")
                         photo.write_bytes(encoded.tobytes())
                         label.write_text("".join(tileLabel(boxes[i], window) + "\n" for i in sorted(selected)), encoding="utf-8")
-                    records.append({"recipe": recipe, "file": photo.name, "issue": item["issue"], "source": item["source_hash"],
-                                    "window": window, "source_window": item.get("source_window"), "boxes": len(selected)})
+                    views = cleanViews if clean else records
+                    views.append({"recipe": recipe, "file": photo.name, "issue": item["issue"], "source": item["source_hash"],
+                                  "window": window, "source_window": item.get("source_window"), "boxes": len(selected)})
             yaml = root / "data.yaml"
             writeDataYaml(yaml, list(binaryNames), ("train", "val"))
             _, splits = trainingData(yaml)
-            if {name: len(paths) for name, paths in splits.items()} != {"train": 247 + 5 * len(added), "val": 30}:
+            if {name: len(paths) for name, paths in splits.items()} != {"train": 247 + 5 * positiveCount + cleanCount, "val": 30}:
                 raise DatasetError(f"Unexpected number of {recipe} images.")
             for sub in ("images", "labels"):
                 for path in (root / sub).rglob("*.*"):
                     files[path.relative_to(stage).as_posix()] = sha256File(path)
             files[yaml.relative_to(stage).as_posix()] = sha256File(yaml)
-        saveJson(stage / "manifest.json", {"source_mix_sha256": sourceDigest, "imported_photos": len(added),
-                                          "positive_views": records, "files": files})
+        saveJson(stage / "manifest.json", {"source_mix_sha256": sourceDigest, "imported_photos": positiveCount,
+                                          "imported_clean_photos": cleanCount, "positive_views": records,
+                                          "clean_views": cleanViews, "files": files})
         stage.rename(destination)
     return destination
 
@@ -474,7 +493,7 @@ def chooseOperatingPoint(results, photos):
 
 
 # Show each ground-truth defect up close with any independently matched model prediction.
-def drawTargetExamples(sources, before, after, cutoff, title, destination):
+def drawTargetExamples(sources, before, after, cutoff, title, destination, *, baselineLabel="Original B2"):
     from PIL import Image, ImageDraw, ImageFont
 
     frames = [{frame["image"]: frame for frame in result["frames"]} for result in (before, after)]
@@ -482,7 +501,7 @@ def drawTargetExamples(sources, before, after, cutoff, title, destination):
     canvas = Image.new("RGB", (3 * width, 42 + height * before["targets"]), "#f5e8ef")
     draw = ImageDraw.Draw(canvas)
     font = ImageFont.load_default(size=14)
-    for column, caption in enumerate(("Labeled defect", "Original B2 candidate", title + " candidate")):
+    for column, caption in enumerate(("Labeled defect", baselineLabel + " candidate", title + " candidate")):
         draw.text((column * width + 10, 11), caption, fill="#462738", font=font)
     index = 0
     for source in sources:
@@ -538,22 +557,27 @@ def compare(manifest, controlled, checkpoints, destination):
                                  ("direct",), details=False)["direct"]
         trainRecall[name] = diagnostic["thresholds"]
     choice = chooseOperatingPoint(results, len(validation))
-    candidate = chooseOperatingPoint({k: v for k, v in results.items() if k not in ("b2", "pilot")}, None)
-    examplePoint = choice if choice and choice["model"] != "b2" else candidate
+    baselines = {"b2", "pilot", "demo"}
+    candidate = chooseOperatingPoint({k: v for k, v in results.items() if k not in baselines}, None)
+    examplePoint = choice if choice and choice["model"] not in baselines else candidate
     compareName = (examplePoint["model"] if examplePoint else
-                   max((name for name in results if name != "b2"), key=lambda name: results[name]["app"]["overall"]["map50"]))
-    route = examplePoint["route"] if examplePoint else "app"
-    cutoff = examplePoint["confidence"] if examplePoint else 0.03
-    before, after = results["b2"][route], results[compareName][route]
+                   max((name for name in results if name not in baselines),
+                       key=lambda name: results[name]["full-frame"]["overall"]["map50"]))
+    baselineName = "demo" if "demo" in results else "b2"
+    baselineLabel = "Current C2 demo" if baselineName == "demo" else "Original B2"
+    route = "full-frame" if baselineName == "demo" else (examplePoint["route"] if examplePoint else "app")
+    cutoff = demoConfidence if baselineName == "demo" else (examplePoint["confidence"] if examplePoint else 0.03)
+    before, after = results[baselineName][route], results[compareName][route]
     for result in (before, after):
         for frame in result["frames"]:
             active = [box for box in frame["scored"] if box["confidence"] >= cutoff]
             count = sum(box["matched_target"] is not None for box in active)
             frame["cutoffs"][str(cutoff)] = {"tp": count, "fn": len(frame["targets"]) - count, "fp": len(active) - count}
     drawTaxonomyExamples(mixed / "data.yaml", before, after, binaryNames, destination / "examples.jpg",
-                         titles=("Confirmed damage", "Original B2", compareName.upper()),
+                         titles=("Confirmed damage", baselineLabel, compareName.upper()),
                          cutoff=cutoff, showFalseAlarms=True)
-    drawTargetExamples(validation, before, after, cutoff, compareName.upper(), destination / "damage-detail.jpg")
+    drawTargetExamples(validation, before, after, cutoff, compareName.upper(), destination / "damage-detail.jpg",
+                       baselineLabel=baselineLabel)
     summary = {name: {
         routeName: {key: result[key] for key in ("overall", "thresholds", "timing_ms", "windows", "by_slice", "weights_sha256")}
         | {"views": {str(c): groupScores(result, geometry, c) for c in cutoffs},
@@ -578,13 +602,15 @@ def writeReport(controlled, results, summary, trainRecall, choice, candidate, co
     from matplotlib.ticker import PercentFormatter
 
     frozen = requireJsonObject(controlled / "manifest.json")
-    settings = requireJsonObject(reportRoot / "sanity.json")
+    settings = requireJsonObject(destination / "sanity.json")
     audit = loadJson(reportRoot / "coordinate-audit.json")
     if not isinstance(audit, list):
         raise DatasetError("The saved coordinate audit is missing or invalid.")
     sides = [side for row in audit for side in row["min_side_at_640"]]
     uncovered = sum(value == 0 for row in audit for value in row["non_full_window_coverage"])
-    title = {"b2": "Original B2", "pilot": "Prior comic pilot", "c2": "C2", "c3": "C3", "fresh": "Fresh YOLOv8n"}
+    title = {"b2": "Original B2", "pilot": "Prior comic pilot", "demo": "Current C2 demo",
+             "c2": "C2" if "demo" not in results else "C2 with new photos",
+             "c3": "C3" if "demo" not in results else "C3 with new photos", "fresh": "Fresh YOLOv8n"}
     direct = settings["results"]["direct"]["thresholds"]["0.05"]["tp"]
     app = settings["results"]["app"]["thresholds"]["0.05"]["tp"]
     overview = (f"At 0.05 the isolated diagnostic found {direct}/22 training defects with direct YOLO and "
@@ -617,7 +643,8 @@ def writeReport(controlled, results, summary, trainRecall, choice, candidate, co
               "", "## Held-out comic validation", "",
               "Both recipes used the same three training issues, 179 original B2 views, 18 verified comic "
               "negatives, 50 positive comic views from the 10 frozen photographs, and "
-              f"{frozen['imported_photos']} new training close-ups repeated five times each. C2 repeats full photos. "
+              f"{frozen['imported_photos']} new damage close-ups repeated five times each, and "
+              f"{frozen.get('imported_clean_photos', 0)} newly confirmed clean photos used once per recipe. C2 repeats full photos. "
               "C3 keeps one full view per photo and prioritizes verified positive 1024/2048-px native windows "
               "for the other views. C3 alone applies scale 0.2 and mild HSV jitter. Both used 45 epochs, batch 8, "
               "seed 42, 640-px model input, and no mosaic or mixup. C2 and C3 initialized from original B2. "
@@ -692,13 +719,14 @@ def writeReport(controlled, results, summary, trainRecall, choice, candidate, co
         lines += ["", f"The highest-F1 new checkpoint was {title[candidate['model']]} using {candidate['route']} "
                   f"at {candidate['confidence']:.6f}. It found {candidate['tp']}/8 defects with {candidate['fp']} false alarms. "
                   "Alternate checkpoints can be loaded explicitly with `--weights`, `--route` and `--confidence`."]
-    lines += ["", f"The comparison sheet shows original B2 and {title[comparison]} using {route} at confidence {cutoff:.6f}.",
+    reference = title["demo"] if "demo" in results else title["b2"]
+    lines += ["", f"The comparison sheet shows {reference} and {title[comparison]} using {route} at confidence {cutoff:.6f}.",
               "The detail sheet zooms in on all eight labeled defects and shows matched candidates down to 0.001.",
               "", "[Side-by-side examples](examples.jpg) · [All eight defect close-ups](damage-detail.jpg) · "
               "[Precision-recall curves](precision-recall.png) · "
               "[Machine-readable comparison](comparison.json)", ""]
     for name, path in checkpoints.items():
-        if name in ("b2", "pilot"):
+        if name in ("b2", "pilot", "demo"):
             continue
         run = path.parent.parent
         curves = Path(os.path.relpath(run / "results.png", destination)).as_posix()
@@ -713,30 +741,50 @@ def writeReport(controlled, results, summary, trainRecall, choice, candidate, co
 # Run the diagnostic first. Validation experiments are gated on the diagnostic.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--sanity-train-only", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--sanity-train-only", action="store_true")
+    mode.add_argument("--evaluate-only", action="store_true", help="Score existing checkpoints without training.")
     parser.add_argument("--fresh", action="store_true", help="Also compare COCO initialization on the C3 recipe.")
     parser.add_argument("--revision", default="", help="Version a new snapshot after saving additional training close-ups.")
     args = parser.parse_args()
     if args.revision and (not args.revision.isascii() or not args.revision.isalnum()):
         parser.error("Use letters and numbers only for the revision.")
     suffix = "-" + args.revision.lower() if args.revision else ""
+    destination = reportRoot.with_name(reportRoot.name + suffix)
+    if args.evaluate_only:
+        destination = destination.with_name(destination.name + "-evaluation")
+    if suffix and sha256File(demoWeights) != demoWeightsHash:
+        raise DatasetError("The current C2 demo checkpoint does not match its pinned hash.")
     manifest = prepareMix()
-    yaml, sources = prepareSanity(manifest)
-    sanity = train("sanity", yaml, defaultWeights, 100, batch=5, lr0=0.002)
+    sanity = modelRoot / "sanity"
+    if args.evaluate_only:
+        sources = sourceRows(manifest, "train", positiveOnly=True)
+        if not (dataRoot / ("controlled" + suffix) / "manifest.json").is_file():
+            parser.error("Evaluate-only requires an existing frozen recipe for this revision.")
+    else:
+        yaml, sources = prepareSanity(manifest)
+        sanity = train("sanity", yaml, defaultWeights, 100, batch=5, lr0=0.002)
     if args.sanity_train_only:
         return
-    if not checkSanity(sanity, sources):
+    if not checkSanity(sanity, sources, destination):
         raise DatasetError("The memorization diagnostic failed. Investigate before training C2 or C3.")
     controlled = prepareControlled(manifest, suffix)
-    c2 = train("c2" + suffix, controlled / "c2/data.yaml", defaultWeights, 45)
     cropSettings = dict(scale=0.20, hsv_h=0.005, hsv_s=0.12, hsv_v=0.12)
-    c3 = train("c3" + suffix, controlled / "c3/data.yaml", defaultWeights, 45, **cropSettings)
+    c2 = modelRoot / ("c2" + suffix)
+    c3 = modelRoot / ("c3" + suffix)
+    if not args.evaluate_only:
+        c2 = train("c2" + suffix, controlled / "c2/data.yaml", defaultWeights, 45)
+        c3 = train("c3" + suffix, controlled / "c3/data.yaml", defaultWeights, 45, **cropSettings)
     checkpoints = {"b2": defaultWeights, "pilot": pilotRun / "baseline/weights/last.pt",
                    "c2": c2 / "weights/best.pt", "c3": c3 / "weights/best.pt"}
+    if suffix:
+        checkpoints = {"demo": demoWeights, **checkpoints}
     if args.fresh:
-        fresh = train("fresh" + suffix, controlled / "c3/data.yaml", modelRoot.parent / "pretrained/yolov8n.pt", 45, **cropSettings)
+        fresh = modelRoot / ("fresh" + suffix)
+        if not args.evaluate_only:
+            fresh = train("fresh" + suffix, controlled / "c3/data.yaml", modelRoot.parent / "pretrained/yolov8n.pt", 45, **cropSettings)
         checkpoints["fresh"] = fresh / "weights/best.pt"
-    compare(manifest, controlled, checkpoints, reportRoot.with_name(reportRoot.name + suffix))
+    compare(manifest, controlled, checkpoints, destination)
 
 
 if __name__ == "__main__":

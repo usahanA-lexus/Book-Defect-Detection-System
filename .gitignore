@@ -13,6 +13,7 @@ __pycache__/
 !/outputs/*/.gitkeep
 /outputs/.retired-experiments/
 *.pt
+!/reports/final-demo as of 12_02_26/c3-r2-best.pt
 *.sqlite
 *.sqlite3
 

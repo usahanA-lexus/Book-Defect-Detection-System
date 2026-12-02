@@ -298,7 +298,8 @@ def inferenceViews(width, height, tiled):
 
 
 # Predict on native windows, translate detections to source space, and suppress cross-window duplicates.
-def detectSource(model, image, tiled, device, *, views=None, nmsIou=0.70, region=None):
+def detectSource(model, image, tiled, device, *, views=None, nmsIou=0.70, region=None,
+                 imgsz=640, augment=False, flip=False):
     import torch
     from torchvision.ops import nms
 
@@ -309,10 +310,14 @@ def detectSource(model, image, tiled, device, *, views=None, nmsIou=0.70, region
     for i in range(0, len(views), 8):
         batch = views[i:i + 8]
         crops = [np.ascontiguousarray(image[y1:y2, x1:x2]) for x1, y1, x2, y2 in batch]
-        predictions = model.predict(crops, imgsz=640, rect=False, conf=cutoffs[0], iou=0.70, max_det=3000,
-                                    device=device, verbose=False)
-        for result, (x1, y1, _, _) in zip(predictions, batch):
+        if flip:
+            crops = [np.ascontiguousarray(crop[:, ::-1]) for crop in crops]
+        predictions = model.predict(crops, imgsz=imgsz, rect=False, conf=cutoffs[0], iou=0.70, max_det=3000,
+                                    device=device, verbose=False, augment=augment)
+        for result, (x1, y1, x2, _) in zip(predictions, batch):
             xy = result.boxes.xyxy.cpu()
+            if flip:
+                xy = torch.stack((x2 - x1 - xy[:, 2], xy[:, 1], x2 - x1 - xy[:, 0], xy[:, 3]), dim=1)
             coordinates.append(xy + xy.new_tensor([x1, y1, x1, y1]))
             probabilities.append(result.boxes.conf.cpu())
     xy = torch.cat(coordinates)
