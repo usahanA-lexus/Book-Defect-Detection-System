@@ -1,0 +1,30 @@
+{
+  "settings": {
+    "imgsz": 640,
+    "epochs": 45,
+    "seed": 42,
+    "device": 0,
+    "workers": 0,
+    "amp": false,
+    "deterministic": true,
+    "optimizer": "AdamW",
+    "lr0": 0.001,
+    "patience": 0,
+    "batch": 8,
+    "degrees": 0.0,
+    "translate": 0.0,
+    "scale": 0.2,
+    "hsv_h": 0.005,
+    "hsv_s": 0.12,
+    "hsv_v": 0.12,
+    "fliplr": 0.0,
+    "flipud": 0.0,
+    "mosaic": 0.0,
+    "mixup": 0.0,
+    "warmup_epochs": 0.0
+  },
+  "initial_weights_sha256": "f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36",
+  "data_yaml_sha256": "7dbb4cb3e92be19b07375e509a3926a910616fd557854f6d5dc1a676d0bf7b81",
+  "elapsed_seconds": 391.0217185999991,
+  "peak_reserved_bytes": 2487222272
+}

@@ -24,7 +24,7 @@ Use **+** and **−** to zoom into a photo. Choose **Draw damage or annotation**
 
 Select a book or comic and click **Import damage photos** to add a batch. The first new photo opens ready to draw. Drag each box to save it immediately, then press **N** for the next photo or **P** for the previous one. For webcam photos, turn on **Training close-up** before capturing. For comic training photos, include the title and issue number for split checks. The app keeps the full-resolution originals and uses your drawn boxes as the locations of the training defects.
 
-To run the comic experiments with an updated snapshot, use `python -m src.comic_training --revision r2` from the virtual environment. The existing runs and frozen validation photos stay in place. See `outputs/reports/comic-controlled-v1/report.md` for the initial diagnostic and comparison.
+To run the comic experiments with an updated snapshot, use `python -m src.comic_training --revision r2` from the virtual environment. The existing runs and frozen validation photos stay in place. [Comic diagnostics and comparison](outputs/reports/comic-controlled-v1/report.md) ? [C2 demo checkpoint](models/baseline/comic-controlled-v1/c2/weights/best.pt)
 
 ## 1. Set up Python on Windows
 

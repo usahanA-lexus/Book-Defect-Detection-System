@@ -1,0 +1,37 @@
+{
+  "mode": "baseline",
+  "dataset": "datasets/processed/comic_pilot_mix_v1/data.yaml",
+  "dataset_yaml_sha256": "7dbb4cb3e92be19b07375e509a3926a910616fd557854f6d5dc1a676d0bf7b81",
+  "weights": "models/baseline/physical-b2-640/baseline/weights/last.pt",
+  "weights_sha256": "782d861e59b7c31818dac43d93912b2c93d7bf333383a9f250f1b8677572f65e",
+  "training": {
+    "epochs": 15,
+    "imgsz": 640,
+    "batch": 8,
+    "device": 0,
+    "seed": 42,
+    "workers": 0,
+    "amp": false,
+    "degrees": 3.0,
+    "translate": 0.03,
+    "scale": 0.1,
+    "hsv_h": 0.005,
+    "hsv_s": 0.15,
+    "hsv_v": 0.15,
+    "fliplr": 0.0,
+    "flipud": 0.0,
+    "mosaic": 0.0,
+    "mixup": 0.0
+  },
+  "resources": {
+    "device": "NVIDIA GeForce RTX 3080",
+    "elapsed_seconds": 137.53754299999855,
+    "peak_allocated_bytes": 1785927680,
+    "peak_reserved_bytes": 2491416576
+  },
+  "images_per_split": {
+    "train": 207,
+    "val": 30
+  },
+  "sample_paths": {}
+}

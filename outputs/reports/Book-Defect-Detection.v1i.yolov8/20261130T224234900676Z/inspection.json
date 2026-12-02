@@ -1,0 +1,572 @@
+{
+  "data_yaml": "data.yaml",
+  "export_metadata": {
+    "workspace": "aaguirrearias4977-sdsu-edu",
+    "project": "book-defect-detection-jtxgf-eu1w2",
+    "version": 1,
+    "license": "Public Domain"
+  },
+  "totals": {
+    "images_found": 961,
+    "readable_images": 961,
+    "missing_images": 0,
+    "label_files": 961,
+    "missing_label_files": 0,
+    "empty_label_files": 56,
+    "annotation_rows": 3281,
+    "valid_boxes": 3236,
+    "invalid_boxes": 45,
+    "boxes_on_unreadable_images": 0
+  },
+  "splits": {
+    "train": {
+      "configured": true,
+      "sources": [
+        "train/images"
+      ],
+      "images_found": 676,
+      "readable_images": 676,
+      "missing_images": 0,
+      "label_files": 676,
+      "missing_label_files": 0,
+      "empty_label_files": 38,
+      "annotation_rows": 2268,
+      "valid_boxes": 2231,
+      "invalid_boxes": 37,
+      "boxes_on_unreadable_images": 0,
+      "resolutions": {
+        "1200×800": 319,
+        "1452×3996": 1,
+        "3024×3684": 1,
+        "3988×2192": 1,
+        "4000×2252": 227,
+        "4032×3024": 127
+      }
+    },
+    "val": {
+      "configured": true,
+      "sources": [
+        "valid/images"
+      ],
+      "images_found": 193,
+      "readable_images": 193,
+      "missing_images": 0,
+      "label_files": 193,
+      "missing_label_files": 0,
+      "empty_label_files": 7,
+      "annotation_rows": 718,
+      "valid_boxes": 710,
+      "invalid_boxes": 8,
+      "boxes_on_unreadable_images": 0,
+      "resolutions": {
+        "1200×800": 93,
+        "3280×2052": 1,
+        "4000×2252": 63,
+        "4032×3024": 36
+      }
+    },
+    "test": {
+      "configured": true,
+      "sources": [
+        "test/images"
+      ],
+      "images_found": 92,
+      "readable_images": 92,
+      "missing_images": 0,
+      "label_files": 92,
+      "missing_label_files": 0,
+      "empty_label_files": 11,
+      "annotation_rows": 295,
+      "valid_boxes": 295,
+      "invalid_boxes": 0,
+      "boxes_on_unreadable_images": 0,
+      "resolutions": {
+        "1200×800": 40,
+        "4000×2252": 32,
+        "4032×3024": 20
+      }
+    }
+  },
+  "resolutions": {
+    "1200×800": 452,
+    "1452×3996": 1,
+    "3024×3684": 1,
+    "3280×2052": 1,
+    "3988×2192": 1,
+    "4000×2252": 322,
+    "4032×3024": 183
+  },
+  "classes": [
+    {
+      "id": 0,
+      "name": "annotations",
+      "valid_boxes": 322,
+      "by_split": {
+        "train": 275,
+        "val": 32,
+        "test": 15
+      },
+      "samples": [
+        "samples/class-00-01.png",
+        "samples/class-00-02.png",
+        "samples/class-00-03.png"
+      ]
+    },
+    {
+      "id": 1,
+      "name": "barcode",
+      "valid_boxes": 133,
+      "by_split": {
+        "train": 99,
+        "val": 24,
+        "test": 10
+      },
+      "samples": [
+        "samples/class-01-01.png",
+        "samples/class-01-02.png",
+        "samples/class-01-03.png"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "chip",
+      "valid_boxes": 514,
+      "by_split": {
+        "train": 320,
+        "val": 128,
+        "test": 66
+      },
+      "samples": [
+        "samples/class-02-01.png",
+        "samples/class-02-02.png",
+        "samples/class-02-03.png"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "crease",
+      "valid_boxes": 591,
+      "by_split": {
+        "train": 365,
+        "val": 140,
+        "test": 86
+      },
+      "samples": [
+        "samples/class-03-01.png",
+        "samples/class-03-02.png",
+        "samples/class-03-03.png"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "label",
+      "valid_boxes": 123,
+      "by_split": {
+        "train": 79,
+        "val": 36,
+        "test": 8
+      },
+      "samples": [
+        "samples/class-04-01.png",
+        "samples/class-04-02.png",
+        "samples/class-04-03.png"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "mark",
+      "valid_boxes": 96,
+      "by_split": {
+        "train": 72,
+        "val": 12,
+        "test": 12
+      },
+      "samples": [
+        "samples/class-05-01.png",
+        "samples/class-05-02.png",
+        "samples/class-05-03.png"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "nick",
+      "valid_boxes": 124,
+      "by_split": {
+        "train": 98,
+        "val": 18,
+        "test": 8
+      },
+      "samples": [
+        "samples/class-06-01.png",
+        "samples/class-06-02.png",
+        "samples/class-06-03.png"
+      ]
+    },
+    {
+      "id": 7,
+      "name": "spot",
+      "valid_boxes": 691,
+      "by_split": {
+        "train": 483,
+        "val": 176,
+        "test": 32
+      },
+      "samples": [
+        "samples/class-07-01.png",
+        "samples/class-07-02.png",
+        "samples/class-07-03.png"
+      ]
+    },
+    {
+      "id": 8,
+      "name": "stain",
+      "valid_boxes": 532,
+      "by_split": {
+        "train": 389,
+        "val": 109,
+        "test": 34
+      },
+      "samples": [
+        "samples/class-08-01.png",
+        "samples/class-08-02.png",
+        "samples/class-08-03.png"
+      ]
+    },
+    {
+      "id": 9,
+      "name": "tear",
+      "valid_boxes": 110,
+      "by_split": {
+        "train": 51,
+        "val": 35,
+        "test": 24
+      },
+      "samples": [
+        "samples/class-09-01.png",
+        "samples/class-09-02.png",
+        "samples/class-09-03.png"
+      ]
+    }
+  ],
+  "issue_counts": {
+    "invalid_box": 45
+  },
+  "issues": [
+    {
+      "kind": "invalid_box",
+      "split": "train",
+      "path": "train/labels/IMG_20240201_193305_jpg.rf.bbcf134c8089b00f157fd994b3e4b77c.txt",
+      "detail": "Box extends outside the image.",
+      "line": 4
+    },
+    {
+      "kind": "invalid_box",
+      "split": "train",
+      "path": "train/labels/IMG_20240201_193536_jpg.rf.f36f8dcbc599cfa14e2510b17835a8cc.txt",
+      "detail": "Box extends outside the image.",
+      "line": 3
+    },
+    {
+      "kind": "invalid_box",
+      "split": "train",
+      "path": "train/labels/IMG_20240201_194223_jpg.rf.323db8226d8a89b5929fa3dc6777393f.txt",
+      "detail": "Expected class ID and four normalized detection coordinates.",
+      "line": 5
+    },
+    {
+      "kind": "invalid_box",
+      "split": "train",
+      "path": "train/labels/IMG_20240201_194223_jpg.rf.c2b2a0c09d922fedbd21f1219f2093b3.txt",
+      "detail": "Expected class ID and four normalized detection coordinates.",
+      "line": 5
+    },
+    {
+      "kind": "invalid_box",
+      "split": "train",
+      "path": "train/labels/IMG_20240201_201555_jpg.rf.10a02ced98b98aff13020060bca43448.txt",
+      "detail": "Box extends outside the image.",
+      "line": 2
+    },
+    {
+      "kind": "invalid_box",
+      "split": "train",
+      "path": "train/labels/IMG_20240201_201728_jpg.rf.3c32a13f4ae173ba97e3a135619898f9.txt",
+      "detail": "Box extends outside the image.",
+      "line": 1
+    },
+    {
+      "kind": "invalid_box",
+      "split": "train",
+      "path": "train/labels/IMG_20240201_202552_jpg.rf.70df5f0f43ad6e91c8d400b42b4082ad.txt",
+      "detail": "Box extends outside the image.",
+      "line": 1
+    },
+    {
+      "kind": "invalid_box",
+      "split": "train",
+      "path": "train/labels/IMG_20240201_202940_jpg.rf.2ecd770ccab2a9ece1da4356aab7cb26.txt",
+      "detail": "Box extends outside the image.",
+      "line": 1
+    },
+    {
+      "kind": "invalid_box",
+      "split": "train",
+      "path": "train/labels/IMG_20240201_204455_jpg.rf.805ca5ed44588b3ab02252ad714f92cf.txt",
+      "detail": "Box extends outside the image.",
+      "line": 2
+    },
+    {
+      "kind": "invalid_box",
+      "split": "train",
+      "path": "train/labels/IMG_20240201_204722_jpg.rf.20060205058d7f7cbef6b61903e6cb9c.txt",
+      "detail": "Box extends outside the image.",
+      "line": 1
+    },
+    {
+      "kind": "invalid_box",
+      "split": "train",
+      "path": "train/labels/IMG_20240201_204851_jpg.rf.d2af4727c23321597b57844bb88cf25a.txt",
+      "detail": "Box extends outside the image.",
+      "line": 2
+    },
+    {
+      "kind": "invalid_box",
+      "split": "train",
+      "path": "train/labels/IMG_20240202_154946_jpg.rf.8e3e104fda09e996b5a8cf9241f8d227.txt",
+      "detail": "Box extends outside the image.",
+      "line": 1
+    },
+    {
+      "kind": "invalid_box",
+      "split": "train",
+      "path": "train/labels/IMG_20240202_155030_jpg.rf.569425f2eb2c21ae2256f75aa6e81696.txt",
+      "detail": "Box extends outside the image.",
+      "line": 11
+    },
+    {
+      "kind": "invalid_box",
+      "split": "train",
+      "path": "train/labels/IMG_20240202_155044_jpg.rf.6172a2a6b684ab7e0e744b66bceb3a42.txt",
+      "detail": "Box extends outside the image.",
+      "line": 2
+    },
+    {
+      "kind": "invalid_box",
+      "split": "train",
+      "path": "train/labels/IMG_20240202_155341_jpg.rf.549106513db00ecfe0388190ac2a83ec.txt",
+      "detail": "Expected class ID and four normalized detection coordinates.",
+      "line": 2
+    },
+    {
+      "kind": "invalid_box",
+      "split": "train",
+      "path": "train/labels/IMG_20240202_155341_jpg.rf.ee774eb14391848d9e81ae9c1d636c65.txt",
+      "detail": "Expected class ID and four normalized detection coordinates.",
+      "line": 2
+    },
+    {
+      "kind": "invalid_box",
+      "split": "train",
+      "path": "train/labels/IMG_20240202_160110_jpg.rf.7f12584639fae166582f035c6b001df9.txt",
+      "detail": "Expected class ID and four normalized detection coordinates.",
+      "line": 1
+    },
+    {
+      "kind": "invalid_box",
+      "split": "train",
+      "path": "train/labels/IMG_20240202_160110_jpg.rf.ccb6b5ac41c8a32f773bbe385f128bab.txt",
+      "detail": "Expected class ID and four normalized detection coordinates.",
+      "line": 1
+    },
+    {
+      "kind": "invalid_box",
+      "split": "train",
+      "path": "train/labels/IMG_20240202_161333_jpg.rf.c0e35348fa5da975b122ad36a0712f28.txt",
+      "detail": "Box extends outside the image.",
+      "line": 2
+    },
+    {
+      "kind": "invalid_box",
+      "split": "train",
+      "path": "train/labels/IMG_20240202_161515_jpg.rf.fd5488153d75045ab6f92e83c6b83795.txt",
+      "detail": "Box extends outside the image.",
+      "line": 2
+    },
+    {
+      "kind": "invalid_box",
+      "split": "train",
+      "path": "train/labels/IMG_20240202_161716_jpg.rf.6657c267ddb20d5d93e853d51a83f441.txt",
+      "detail": "Box extends outside the image.",
+      "line": 2
+    },
+    {
+      "kind": "invalid_box",
+      "split": "train",
+      "path": "train/labels/IMG_20240202_164036_jpg.rf.4fceed0a65de53db3b09c6308119e498.txt",
+      "detail": "Box extends outside the image.",
+      "line": 7
+    },
+    {
+      "kind": "invalid_box",
+      "split": "train",
+      "path": "train/labels/IMG_20240202_164211_jpg.rf.d1d45c7c6e3d7c5c98599a2d0d349d13.txt",
+      "detail": "Box extends outside the image.",
+      "line": 5
+    },
+    {
+      "kind": "invalid_box",
+      "split": "train",
+      "path": "train/labels/IMG_20240202_165055_jpg.rf.75c97fce56b2b7ac2f64142ea40ec408.txt",
+      "detail": "Box extends outside the image.",
+      "line": 2
+    },
+    {
+      "kind": "invalid_box",
+      "split": "train",
+      "path": "train/labels/IMG_20240202_165405_jpg.rf.aeb2f4057b386b3e0f6aa1b463e44a1c.txt",
+      "detail": "Box extends outside the image.",
+      "line": 1
+    },
+    {
+      "kind": "invalid_box",
+      "split": "train",
+      "path": "train/labels/IMG_20240202_165405_jpg.rf.aeb2f4057b386b3e0f6aa1b463e44a1c.txt",
+      "detail": "Box extends outside the image.",
+      "line": 2
+    },
+    {
+      "kind": "invalid_box",
+      "split": "train",
+      "path": "train/labels/IMG_20240202_165827_jpg.rf.eb6e9131027a6f20be7cb5be19c96859.txt",
+      "detail": "Box extends outside the image.",
+      "line": 9
+    },
+    {
+      "kind": "invalid_box",
+      "split": "train",
+      "path": "train/labels/IMG_3096_jpg.rf.a0c0d879e5ed9446ad791c1507860ff8.txt",
+      "detail": "Box extends outside the image.",
+      "line": 1
+    },
+    {
+      "kind": "invalid_box",
+      "split": "train",
+      "path": "train/labels/IMG_3105_jpg.rf.e0990d779385e08e1666217a1db3a749.txt",
+      "detail": "Box extends outside the image.",
+      "line": 4
+    },
+    {
+      "kind": "invalid_box",
+      "split": "train",
+      "path": "train/labels/IMG_3150_jpg.rf.f64e55c42b757bcd520a41edb8f60c00.txt",
+      "detail": "Box extends outside the image.",
+      "line": 1
+    },
+    {
+      "kind": "invalid_box",
+      "split": "train",
+      "path": "train/labels/IMG_3152_jpg.rf.2723cf538223d7650c0a2f172a6de8af.txt",
+      "detail": "Box extends outside the image.",
+      "line": 2
+    },
+    {
+      "kind": "invalid_box",
+      "split": "train",
+      "path": "train/labels/IMG_3188_jpg.rf.63ea661fc045c1f2c0bedf5a79dd7d58.txt",
+      "detail": "Box extends outside the image.",
+      "line": 1
+    },
+    {
+      "kind": "invalid_box",
+      "split": "train",
+      "path": "train/labels/IMG_3196_jpg.rf.f0cc9aea960bdee3907bf4c73bf210f4.txt",
+      "detail": "Box extends outside the image.",
+      "line": 2
+    },
+    {
+      "kind": "invalid_box",
+      "split": "train",
+      "path": "train/labels/IMG_3205_jpg.rf.9587a2d36fa430d525b7e6c499c3f831.txt",
+      "detail": "Box extends outside the image.",
+      "line": 2
+    },
+    {
+      "kind": "invalid_box",
+      "split": "train",
+      "path": "train/labels/IMG_3206_jpg.rf.9c1bd6325d614c2ad21e3b7a75230455.txt",
+      "detail": "Box extends outside the image.",
+      "line": 1
+    },
+    {
+      "kind": "invalid_box",
+      "split": "train",
+      "path": "train/labels/IMG_3238_jpg.rf.1117c57702865cfaf19ddc039f010e9d.txt",
+      "detail": "Box extends outside the image.",
+      "line": 1
+    },
+    {
+      "kind": "invalid_box",
+      "split": "train",
+      "path": "train/labels/IMG_3245_jpg.rf.64dc71fffda3155f3e79961f2c6f80c2.txt",
+      "detail": "Box extends outside the image.",
+      "line": 3
+    },
+    {
+      "kind": "invalid_box",
+      "split": "val",
+      "path": "valid/labels/IMG_20240202_155542_jpg.rf.a213829a0dd0a1ed1639593d73c89996.txt",
+      "detail": "Box extends outside the image.",
+      "line": 1
+    },
+    {
+      "kind": "invalid_box",
+      "split": "val",
+      "path": "valid/labels/IMG_20240202_161237_jpg.rf.c553981c4812ba618461d4083ff8b03f.txt",
+      "detail": "Box extends outside the image.",
+      "line": 3
+    },
+    {
+      "kind": "invalid_box",
+      "split": "val",
+      "path": "valid/labels/IMG_20240202_165911_jpg.rf.34d63bcad8bcb7c794b5599a23aace85.txt",
+      "detail": "Box extends outside the image.",
+      "line": 11
+    },
+    {
+      "kind": "invalid_box",
+      "split": "val",
+      "path": "valid/labels/IMG_3109_jpg.rf.03a74462e57b729d6d42d7910069809a.txt",
+      "detail": "Expected class ID and four normalized detection coordinates.",
+      "line": 1
+    },
+    {
+      "kind": "invalid_box",
+      "split": "val",
+      "path": "valid/labels/IMG_3109_jpg.rf.f7246954c5e1f086fa5391e7b37a72b9.txt",
+      "detail": "Expected class ID and four normalized detection coordinates.",
+      "line": 1
+    },
+    {
+      "kind": "invalid_box",
+      "split": "val",
+      "path": "valid/labels/IMG_3192_jpg.rf.a34a2b050e2b9c5e66fd2169ed16bc2b.txt",
+      "detail": "Box extends outside the image.",
+      "line": 1
+    },
+    {
+      "kind": "invalid_box",
+      "split": "val",
+      "path": "valid/labels/IMG_3192_jpg.rf.a34a2b050e2b9c5e66fd2169ed16bc2b.txt",
+      "detail": "Box extends outside the image.",
+      "line": 3
+    },
+    {
+      "kind": "invalid_box",
+      "split": "val",
+      "path": "valid/labels/IMG_3223_jpg.rf.a803ba46e11411f8106f540e116ea40f.txt",
+      "detail": "Box extends outside the image.",
+      "line": 3
+    }
+  ],
+  "cross_split_duplicates": []
+}

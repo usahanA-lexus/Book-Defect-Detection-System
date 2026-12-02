@@ -1,0 +1,210 @@
+{
+  "status": "review_applied",
+  "source_dataset": "datasets/processed/baseline",
+  "decision_file": "outputs/reports/paired-photo-review/decisions.txt",
+  "processed_review_decisions": [
+    {
+      "split": "train",
+      "source_photo": "IMG_20240202_155449_jpg",
+      "decision": "LEFT",
+      "left": "images/train/IMG_20240202_155449_jpg.rf.8f20ffd39708ce021b1bae5103b68c23.jpg",
+      "right": "images/train/IMG_20240202_155449_jpg.rf.e88266a1907519dbbf4dc2763b2bf874.jpg",
+      "notes": "",
+      "retained": "images/train/IMG_20240202_155449_jpg.rf.8f20ffd39708ce021b1bae5103b68c23.jpg",
+      "omitted": "images/train/IMG_20240202_155449_jpg.rf.e88266a1907519dbbf4dc2763b2bf874.jpg"
+    },
+    {
+      "split": "train",
+      "source_photo": "IMG_20240202_160007_jpg",
+      "decision": "LEFT",
+      "left": "images/train/IMG_20240202_160007_jpg.rf.927781cb79281ec8bb38a99df46d58a0.jpg",
+      "right": "images/train/IMG_20240202_160007_jpg.rf.df66a73fd95aba5e6e3d9e7117cfc347.jpg",
+      "notes": "",
+      "retained": "images/train/IMG_20240202_160007_jpg.rf.927781cb79281ec8bb38a99df46d58a0.jpg",
+      "omitted": "images/train/IMG_20240202_160007_jpg.rf.df66a73fd95aba5e6e3d9e7117cfc347.jpg"
+    },
+    {
+      "split": "train",
+      "source_photo": "IMG_20240201_200605_jpg",
+      "decision": "LEFT",
+      "left": "images/train/IMG_20240201_200605_jpg.rf.3fda0b9bafe2aa670a084d6a10537afb.jpg",
+      "right": "images/train/IMG_20240201_200605_jpg.rf.d2387538a2c1f77e201722c8d6c20b63.jpg",
+      "notes": "",
+      "retained": "images/train/IMG_20240201_200605_jpg.rf.3fda0b9bafe2aa670a084d6a10537afb.jpg",
+      "omitted": "images/train/IMG_20240201_200605_jpg.rf.d2387538a2c1f77e201722c8d6c20b63.jpg"
+    },
+    {
+      "split": "train",
+      "source_photo": "IMG_20240202_155839_jpg",
+      "decision": "LEFT",
+      "left": "images/train/IMG_20240202_155839_jpg.rf.2fd9f589db8419579987eb7478043f10.jpg",
+      "right": "images/train/IMG_20240202_155839_jpg.rf.0e6a927db8f5194411358296bc48fe3f.jpg",
+      "notes": "",
+      "retained": "images/train/IMG_20240202_155839_jpg.rf.2fd9f589db8419579987eb7478043f10.jpg",
+      "omitted": "images/train/IMG_20240202_155839_jpg.rf.0e6a927db8f5194411358296bc48fe3f.jpg"
+    },
+    {
+      "split": "train",
+      "source_photo": "IMG_20240202_165702_jpg",
+      "decision": "LEFT",
+      "left": "images/train/IMG_20240202_165702_jpg.rf.1bfae8407b35f8c8ab82668ac3057cc7.jpg",
+      "right": "images/train/IMG_20240202_165702_jpg.rf.da14c87ee0fef59a0525f4d9829c2d95.jpg",
+      "notes": "",
+      "retained": "images/train/IMG_20240202_165702_jpg.rf.1bfae8407b35f8c8ab82668ac3057cc7.jpg",
+      "omitted": "images/train/IMG_20240202_165702_jpg.rf.da14c87ee0fef59a0525f4d9829c2d95.jpg"
+    },
+    {
+      "split": "val",
+      "source_photo": "IMG_20240201_193520_jpg",
+      "decision": "LEFT",
+      "left": "images/val/IMG_20240201_193520_jpg.rf.451f348a8702c9ca2ebdaeb4b3b82bcf.jpg",
+      "right": "images/val/IMG_20240201_193520_jpg.rf.e110393ae5b649fad850aac0dcc88ebe.jpg",
+      "notes": "",
+      "retained": "images/val/IMG_20240201_193520_jpg.rf.451f348a8702c9ca2ebdaeb4b3b82bcf.jpg",
+      "omitted": "images/val/IMG_20240201_193520_jpg.rf.e110393ae5b649fad850aac0dcc88ebe.jpg"
+    },
+    {
+      "split": "val",
+      "source_photo": "IMG_20240202_155755_jpg",
+      "decision": "LEFT",
+      "left": "images/val/IMG_20240202_155755_jpg.rf.65ab0f45b5207119c073a03dcc6949c3.jpg",
+      "right": "images/val/IMG_20240202_155755_jpg.rf.02e7f2a98c6118f62750a9905f9d492a.jpg",
+      "notes": "",
+      "retained": "images/val/IMG_20240202_155755_jpg.rf.65ab0f45b5207119c073a03dcc6949c3.jpg",
+      "omitted": "images/val/IMG_20240202_155755_jpg.rf.02e7f2a98c6118f62750a9905f9d492a.jpg"
+    },
+    {
+      "split": "val",
+      "source_photo": "IMG_20240202_154536_jpg",
+      "decision": "LEFT",
+      "left": "images/val/IMG_20240202_154536_jpg.rf.a3a4da9ae4338d47f4f5a76665beaa29.jpg",
+      "right": "images/val/IMG_20240202_154536_jpg.rf.7394b19d1780bf08838696a0fce54905.jpg",
+      "notes": "",
+      "retained": "images/val/IMG_20240202_154536_jpg.rf.a3a4da9ae4338d47f4f5a76665beaa29.jpg",
+      "omitted": "images/val/IMG_20240202_154536_jpg.rf.7394b19d1780bf08838696a0fce54905.jpg"
+    },
+    {
+      "split": "val",
+      "source_photo": "IMG_20240202_165911_jpg",
+      "decision": "LEFT",
+      "left": "images/val/IMG_20240202_165911_jpg.rf.61b4e2de48b9fce2f2450ebf6c64463a.jpg",
+      "right": "images/val/IMG_20240202_165911_jpg.rf.34d63bcad8bcb7c794b5599a23aace85.jpg",
+      "notes": "",
+      "retained": "images/val/IMG_20240202_165911_jpg.rf.61b4e2de48b9fce2f2450ebf6c64463a.jpg",
+      "omitted": "images/val/IMG_20240202_165911_jpg.rf.34d63bcad8bcb7c794b5599a23aace85.jpg"
+    },
+    {
+      "split": "val",
+      "source_photo": "IMG_20240201_195804_jpg",
+      "decision": "LEFT",
+      "left": "images/val/IMG_20240201_195804_jpg.rf.d3757a883d1cd2b8abb49fa76de946ff.jpg",
+      "right": "images/val/IMG_20240201_195804_jpg.rf.a428a3c7063608d327346ad6f08345eb.jpg",
+      "notes": "",
+      "retained": "images/val/IMG_20240201_195804_jpg.rf.d3757a883d1cd2b8abb49fa76de946ff.jpg",
+      "omitted": "images/val/IMG_20240201_195804_jpg.rf.a428a3c7063608d327346ad6f08345eb.jpg"
+    },
+    {
+      "split": "val",
+      "source_photo": "IMG_20240202_155542_jpg",
+      "decision": "LEFT",
+      "left": "images/val/IMG_20240202_155542_jpg.rf.4606e004ff7b4fc286175198df611740.jpg",
+      "right": "images/val/IMG_20240202_155542_jpg.rf.a213829a0dd0a1ed1639593d73c89996.jpg",
+      "notes": "",
+      "retained": "images/val/IMG_20240202_155542_jpg.rf.4606e004ff7b4fc286175198df611740.jpg",
+      "omitted": "images/val/IMG_20240202_155542_jpg.rf.a213829a0dd0a1ed1639593d73c89996.jpg"
+    },
+    {
+      "split": "train",
+      "source_photo": "IMG_20240202_160349_jpg",
+      "decision": "LEFT",
+      "left": "images/train/IMG_20240202_160349_jpg.rf.4dad97370202b29f3f89636d7d956eba.jpg",
+      "right": "images/train/IMG_20240202_160349_jpg.rf.33c4b67c672435f09013bbc6ed825116.jpg",
+      "notes": "prefer LEFT, add missing mark boxes",
+      "retained": "images/train/IMG_20240202_160349_jpg.rf.4dad97370202b29f3f89636d7d956eba.jpg",
+      "omitted": "images/train/IMG_20240202_160349_jpg.rf.33c4b67c672435f09013bbc6ed825116.jpg",
+      "added_mark_boxes_xyxy_pixels": [
+        [
+          6,
+          152,
+          49,
+          187
+        ],
+        [
+          378,
+          151,
+          394,
+          164
+        ],
+        [
+          431,
+          155,
+          451,
+          168
+        ],
+        [
+          508,
+          124,
+          531,
+          138
+        ],
+        [
+          61,
+          453,
+          83,
+          471
+        ],
+        [
+          137,
+          473,
+          154,
+          486
+        ],
+        [
+          196,
+          483,
+          221,
+          498
+        ],
+        [
+          394,
+          563,
+          415,
+          580
+        ],
+        [
+          456,
+          585,
+          484,
+          613
+        ],
+        [
+          158,
+          687,
+          179,
+          702
+        ]
+      ],
+      "annotation_reference": "outputs/reports/paired-photo-review/train-03-markup.jpg",
+      "annotated_preview": "outputs/reports/paired-photo-review/train-03-updated-boxes.jpg",
+      "annotation_notes": "Added boxes for visible circled scuffs. The large edge outline spans existing defect categories, and faint edge regions may need closer review."
+    }
+  ],
+  "pending_annotation": [],
+  "splits": {
+    "train": {
+      "image_count": 670,
+      "ground_truth_boxes": 1997,
+      "original_image_count": 676
+    },
+    "val": {
+      "image_count": 187,
+      "ground_truth_boxes": 594,
+      "original_image_count": 193
+    },
+    "test": {
+      "image_count": 92,
+      "ground_truth_boxes": 277,
+      "original_image_count": 92
+    }
+  }
+}

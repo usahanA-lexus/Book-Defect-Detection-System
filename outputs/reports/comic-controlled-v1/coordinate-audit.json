@@ -1,0 +1,186 @@
+[
+  {
+    "image": "0fb989fb749a4e01b7ec60f8781125cd.jpg",
+    "size": [
+      1280,
+      720
+    ],
+    "boxes": 1,
+    "min_side_at_640": [
+      35.999999999999986
+    ],
+    "non_full_window_coverage": [
+      1
+    ],
+    "partially_visible_box_windows": 1,
+    "positive_crop_count": 1
+  },
+  {
+    "image": "0ec9911bcc584ef690ee26c028ea2ab4.jpg",
+    "size": [
+      1920,
+      1080
+    ],
+    "boxes": 1,
+    "min_side_at_640": [
+      20.666666666663975
+    ],
+    "non_full_window_coverage": [
+      4
+    ],
+    "partially_visible_box_windows": 0,
+    "positive_crop_count": 1
+  },
+  {
+    "image": "658445c6da494fda820bf62f6f25d9f1.jpg",
+    "size": [
+      1280,
+      720
+    ],
+    "boxes": 1,
+    "min_side_at_640": [
+      14.000000000004007
+    ],
+    "non_full_window_coverage": [
+      1
+    ],
+    "partially_visible_box_windows": 1,
+    "positive_crop_count": 1
+  },
+  {
+    "image": "791f0bc2661f4536832ca277cb78f46d.jpg",
+    "size": [
+      1280,
+      720
+    ],
+    "boxes": 1,
+    "min_side_at_640": [
+      53.99999999999998
+    ],
+    "non_full_window_coverage": [
+      2
+    ],
+    "partially_visible_box_windows": 0,
+    "positive_crop_count": 1
+  },
+  {
+    "image": "ba39a7f911ff4b178b4cd86b582a6873.jpg",
+    "size": [
+      1280,
+      720
+    ],
+    "boxes": 4,
+    "min_side_at_640": [
+      11.5,
+      10.999999999999943,
+      9.5,
+      26.499999999995964
+    ],
+    "non_full_window_coverage": [
+      2,
+      2,
+      2,
+      2
+    ],
+    "partially_visible_box_windows": 0,
+    "positive_crop_count": 1
+  },
+  {
+    "image": "0a1fd58919174709a3921f4ed5c6c68e.jpg",
+    "size": [
+      1280,
+      720
+    ],
+    "boxes": 5,
+    "min_side_at_640": [
+      19.0,
+      20.49999999999997,
+      20.499999999999943,
+      19.000000000000057,
+      11.999999999987999
+    ],
+    "non_full_window_coverage": [
+      2,
+      2,
+      2,
+      2,
+      2
+    ],
+    "partially_visible_box_windows": 0,
+    "positive_crop_count": 1
+  },
+  {
+    "image": "337c4f76a5744ba787433f7547922cb8.jpg",
+    "size": [
+      1280,
+      720
+    ],
+    "boxes": 4,
+    "min_side_at_640": [
+      7.5,
+      16.0,
+      23.500000000008015,
+      17.499999999996
+    ],
+    "non_full_window_coverage": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "partially_visible_box_windows": 1,
+    "positive_crop_count": 1
+  },
+  {
+    "image": "6c23774f442f4941a68f4483792494b4.jpg",
+    "size": [
+      1280,
+      720
+    ],
+    "boxes": 2,
+    "min_side_at_640": [
+      17.49999999999602,
+      20.499999999999943
+    ],
+    "non_full_window_coverage": [
+      2,
+      2
+    ],
+    "partially_visible_box_windows": 0,
+    "positive_crop_count": 1
+  },
+  {
+    "image": "704d88088f544808b1e7e175f7925d0b.jpg",
+    "size": [
+      1280,
+      720
+    ],
+    "boxes": 2,
+    "min_side_at_640": [
+      7.999999999991985,
+      8.499999999995964
+    ],
+    "non_full_window_coverage": [
+      2,
+      2
+    ],
+    "partially_visible_box_windows": 0,
+    "positive_crop_count": 1
+  },
+  {
+    "image": "bba636ba74a34d6a8e0d82f446e85014.jpg",
+    "size": [
+      1280,
+      720
+    ],
+    "boxes": 1,
+    "min_side_at_640": [
+      55.0
+    ],
+    "non_full_window_coverage": [
+      2
+    ],
+    "partially_visible_box_windows": 0,
+    "positive_crop_count": 1
+  }
+]

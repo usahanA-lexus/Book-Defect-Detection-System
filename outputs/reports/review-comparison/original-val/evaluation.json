@@ -1,0 +1,121 @@
+{
+  "split": "val",
+  "images": 187,
+  "ground_truth_boxes": 594,
+  "dataset": "datasets/processed/baseline_review_draft/data.yaml",
+  "dataset_yaml_sha256": "db4177f13034185b8e73551d67f23f45615cc7297b9200604de88e30b778eafa",
+  "checkpoint": "models/baseline/baseline/weights/best.pt",
+  "checkpoint_sha256": "1d2ecb82b179856348d2f8460441694b0a8045557e24d0cef03c572cb95ab312",
+  "evaluation": {
+    "image_size": 640,
+    "batch_size": 8,
+    "device": 0,
+    "confidence": 0.001,
+    "nms_iou": 0.7,
+    "ultralytics_version": "8.4.223"
+  },
+  "overall": {
+    "precision": 0.4356377726741091,
+    "recall": 0.039400463913845905,
+    "map50": 0.035192971301762126,
+    "map50_95": 0.014529004133687457
+  },
+  "per_class": [
+    {
+      "class_id": 0,
+      "class_name": "annotations",
+      "val_instances": 21,
+      "precision": 0.3475262175170433,
+      "recall": 0.23809523809523808,
+      "map50": 0.1830725483262612,
+      "map50_95": 0.08090125293267814,
+      "confusion_true_positives": 12,
+      "confusion_false_positives": 3411,
+      "confusion_missed_defects": 9
+    },
+    {
+      "class_id": 1,
+      "class_name": "chip",
+      "val_instances": 118,
+      "precision": 0.0,
+      "recall": 0.0,
+      "map50": 0.005816062425321929,
+      "map50_95": 0.0011571427432255478,
+      "confusion_true_positives": 10,
+      "confusion_false_positives": 2644,
+      "confusion_missed_defects": 108
+    },
+    {
+      "class_id": 2,
+      "class_name": "crease",
+      "val_instances": 137,
+      "precision": 0.08558439113040821,
+      "recall": 0.0072992700729927005,
+      "map50": 0.007035542302856701,
+      "map50_95": 0.0020501896569736456,
+      "confusion_true_positives": 12,
+      "confusion_false_positives": 2842,
+      "confusion_missed_defects": 125
+    },
+    {
+      "class_id": 3,
+      "class_name": "mark",
+      "val_instances": 12,
+      "precision": 1.0,
+      "recall": 0.0,
+      "map50": 0.0,
+      "map50_95": 0.0,
+      "confusion_true_positives": 0,
+      "confusion_false_positives": 415,
+      "confusion_missed_defects": 12
+    },
+    {
+      "class_id": 4,
+      "class_name": "nick",
+      "val_instances": 15,
+      "precision": 1.0,
+      "recall": 0.0,
+      "map50": 0.0003300330033003301,
+      "map50_95": 0.00013201320132013203,
+      "confusion_true_positives": 0,
+      "confusion_false_positives": 734,
+      "confusion_missed_defects": 15
+    },
+    {
+      "class_id": 5,
+      "class_name": "spot",
+      "val_instances": 162,
+      "precision": 0.14976209615689398,
+      "recall": 0.006172839506172839,
+      "map50": 0.007137691696846802,
+      "map50_95": 0.0014101458137954351,
+      "confusion_true_positives": 32,
+      "confusion_false_positives": 6171,
+      "confusion_missed_defects": 130
+    },
+    {
+      "class_id": 6,
+      "class_name": "stain",
+      "val_instances": 99,
+      "precision": 0.19209851507874642,
+      "recall": 0.030303030303030304,
+      "map50": 0.018266871899369545,
+      "map50_95": 0.010683492490270733,
+      "confusion_true_positives": 11,
+      "confusion_false_positives": 3994,
+      "confusion_missed_defects": 88
+    },
+    {
+      "class_id": 7,
+      "class_name": "tear",
+      "val_instances": 30,
+      "precision": 0.7101309615097812,
+      "recall": 0.03333333333333333,
+      "map50": 0.05988502076014053,
+      "map50_95": 0.019897796231236026,
+      "confusion_true_positives": 2,
+      "confusion_false_positives": 378,
+      "confusion_missed_defects": 28
+    }
+  ]
+}

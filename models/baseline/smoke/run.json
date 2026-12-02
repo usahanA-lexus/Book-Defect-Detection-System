@@ -1,0 +1,72 @@
+{
+  "mode": "smoke",
+  "dataset": "datasets/processed/baseline/data.yaml",
+  "dataset_yaml_sha256": "db4177f13034185b8e73551d67f23f45615cc7297b9200604de88e30b778eafa",
+  "weights": "models/baseline/pretrained/yolov8n.pt",
+  "weights_sha256": "f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36",
+  "training": {
+    "epochs": 1,
+    "imgsz": 640,
+    "batch": 4,
+    "device": 0,
+    "seed": 42,
+    "workers": 0,
+    "amp": false,
+    "degrees": 3.0,
+    "translate": 0.03,
+    "scale": 0.1,
+    "hsv_h": 0.005,
+    "hsv_s": 0.15,
+    "hsv_v": 0.15,
+    "fliplr": 0.0,
+    "flipud": 0.0,
+    "mosaic": 0.0,
+    "mixup": 0.0
+  },
+  "images_per_split": {
+    "train": 24,
+    "val": 12
+  },
+  "sample_paths": {
+    "train": [
+      "images/train/IMG_3264_jpg.rf.0b383668e83ea65fa06f0746053d1edb.jpg",
+      "images/train/IMG_20240201_195949_jpg.rf.b8517f516b1fc59b499899cf87a633c7.jpg",
+      "images/train/IMG_20240201_193340_jpg.rf.4392926a1810f7c5fafa03dc501e9a08.jpg",
+      "images/train/IMG_20240202_154650_jpg.rf.12126a494c225744c7fdda5291f2214e.jpg",
+      "images/train/IMG_20240201_204851_jpg.rf.d2af4727c23321597b57844bb88cf25a.jpg",
+      "images/train/IMG_20240201_204424_jpg.rf.04c58a3ac649c92f6fd6f298627393ab.jpg",
+      "images/train/IMG_20240201_200532_jpg.rf.3e698581fae7c418878ddcf59fd3759b.jpg",
+      "images/train/IMG_20240201_195649_jpg.rf.03a76b4ca42fc26958f0a886f4e902fe.jpg",
+      "images/train/IMG_3165_jpg.rf.80a4c6803af1b8e91994352b419c52ac.jpg",
+      "images/train/IMG_20240201_194928_jpg.rf.166c90ff1d993d43145d935635abde9f.jpg",
+      "images/train/IMG_3206_jpg.rf.9c1bd6325d614c2ad21e3b7a75230455.jpg",
+      "images/train/IMG_20240202_165651_jpg.rf.72b9a9ad424092fd240b1b6a51c1925e.jpg",
+      "images/train/IMG_20240201_193508_jpg.rf.784ff178cad10ba8415c987fe4d4b5cd.jpg",
+      "images/train/IMG_20240201_193504_jpg.rf.8e8798728a46d7cd0b924c856044b831.jpg",
+      "images/train/IMG_20240201_194947_jpg.rf.7f41a46525b971fc0de7c9f69a84ddde.jpg",
+      "images/train/IMG_20240201_204227_jpg.rf.d8d9a10ba3b159807886efb2cae8b2d0.jpg",
+      "images/train/IMG_20240201_204639_jpg.rf.68306119e39cf3054fe486144c507902.jpg",
+      "images/train/IMG_3138_jpg.rf.3781dc29c2aafebb2ce7d048708d548b.jpg",
+      "images/train/IMG_3218_jpg.rf.fe4a6379e20486d28104fea2670907c7.jpg",
+      "images/train/IMG_20240201_193346_jpg.rf.f8fa08bf014f2776527d70a18cc3fbdc.jpg",
+      "images/train/IMG_3180_jpg.rf.bd2ed18a061674d98e0d4a8508bf3c3b.jpg",
+      "images/train/IMG_20240201_202851_jpg.rf.77538deedb583fbfdbe10d11151f3ba9.jpg",
+      "images/train/IMG_3271_jpg.rf.e530848e8b0644643a7bbffc73fcca32.jpg",
+      "images/train/IMG_20240201_192431_jpg.rf.8b2a366a2bc82c5600c8b83a61185a87.jpg"
+    ],
+    "val": [
+      "images/val/IMG_20240201_202223_jpg.rf.4d47e290af0856fadf0f694ea3e052a0.jpg",
+      "images/val/IMG_20240202_164010_jpg.rf.d0c6f441c3266b8e97d79aa97b9a3f94.jpg",
+      "images/val/IMG_3168_jpg.rf.3799aa124670a1f4ab717c0134e13e53.jpg",
+      "images/val/IMG_20240201_204842_jpg.rf.121a4221356f5c9be19c4928cfbe85b3.jpg",
+      "images/val/IMG_20240201_193416_jpg.rf.cf2f35eeac038f2b49c23bb62504bcde.jpg",
+      "images/val/IMG_20240201_200543_jpg.rf.7b3548b30c1786d15ad55f0212dea2f2.jpg",
+      "images/val/IMG_3239_jpg.rf.9b5938fe0e86dd6c5efe72e2ff4c8364.jpg",
+      "images/val/IMG_20240202_161237_jpg.rf.c553981c4812ba618461d4083ff8b03f.jpg",
+      "images/val/IMG_20240202_154907_jpg.rf.4b6c2036080949b93a23014f7768df77.jpg",
+      "images/val/IMG_20240201_200543_jpg.rf.450292524b34f1d1b09e125a21c2e203.jpg",
+      "images/val/IMG_20240201_202223_jpg.rf.3fdf2c96bc43fd7d0e3615266b089cac.jpg",
+      "images/val/IMG_20240201_193416_jpg.rf.cdbd84af1d15c0dbcc25e0fb02ffba1a.jpg"
+    ]
+  }
+}

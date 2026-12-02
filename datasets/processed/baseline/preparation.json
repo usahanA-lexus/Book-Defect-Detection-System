@@ -1,0 +1,117 @@
+{
+  "source_export": {
+    "workspace": "aaguirrearias4977-sdsu-edu",
+    "project": "book-defect-detection-jtxgf-eu1w2",
+    "version": 1,
+    "license": "Public Domain"
+  },
+  "source_archive_sha256": "b664657d1c6fc8ae187e257291db45bafe13d9665ad625a860ba81d903bf668b",
+  "class_mapping": [
+    {
+      "name": "annotations",
+      "source_id": 0,
+      "mapped_id": 0
+    },
+    {
+      "name": "barcode",
+      "source_id": 1,
+      "mapped_id": null
+    },
+    {
+      "name": "chip",
+      "source_id": 2,
+      "mapped_id": 1
+    },
+    {
+      "name": "crease",
+      "source_id": 3,
+      "mapped_id": 2
+    },
+    {
+      "name": "label",
+      "source_id": 4,
+      "mapped_id": null
+    },
+    {
+      "name": "mark",
+      "source_id": 5,
+      "mapped_id": 3
+    },
+    {
+      "name": "nick",
+      "source_id": 6,
+      "mapped_id": 4
+    },
+    {
+      "name": "spot",
+      "source_id": 7,
+      "mapped_id": 5
+    },
+    {
+      "name": "stain",
+      "source_id": 8,
+      "mapped_id": 6
+    },
+    {
+      "name": "tear",
+      "source_id": 9,
+      "mapped_id": 7
+    }
+  ],
+  "splits": {
+    "train": {
+      "images": 676,
+      "boxes": 2088,
+      "background_images": 70,
+      "excluded_annotations": 180,
+      "edge_boxes_clipped": 29,
+      "polygons_converted": 6,
+      "class_boxes": {
+        "annotations": 276,
+        "chip": 326,
+        "crease": 376,
+        "mark": 72,
+        "nick": 98,
+        "spot": 486,
+        "stain": 402,
+        "tear": 52
+      }
+    },
+    "val": {
+      "images": 193,
+      "boxes": 658,
+      "background_images": 13,
+      "excluded_annotations": 60,
+      "edge_boxes_clipped": 6,
+      "polygons_converted": 2,
+      "class_boxes": {
+        "annotations": 32,
+        "chip": 128,
+        "crease": 142,
+        "mark": 12,
+        "nick": 18,
+        "spot": 176,
+        "stain": 114,
+        "tear": 36
+      }
+    },
+    "test": {
+      "images": 92,
+      "boxes": 277,
+      "background_images": 13,
+      "excluded_annotations": 18,
+      "edge_boxes_clipped": 0,
+      "polygons_converted": 0,
+      "class_boxes": {
+        "annotations": 15,
+        "chip": 66,
+        "crease": 86,
+        "mark": 12,
+        "nick": 8,
+        "spot": 32,
+        "stain": 34,
+        "tear": 24
+      }
+    }
+  }
+}

@@ -21,7 +21,7 @@ Preparation preserved the three splits and retained 3,023 boxes across eight cla
 
 The smoke test used the Ultralytics YOLOv8n release checkpoint, SHA-256 f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36. The run record includes the exact sample list and training settings. [Smoke run record](models/baseline/smoke/run.json)
 
-The full evaluation used the best checkpoint from the completed baseline run on the 92 held-out test images and their 277 ground-truth boxes. The checkpoint SHA-256 is 1d2ecb82b179856348d2f8460441694b0a8045557e24d0cef03c572cb95ab312. [Training curves](models/baseline/baseline/results.png) · [Per-class test results](outputs/reports/baseline-test/per_class.csv) · [Test confusion matrix](outputs/reports/baseline-test/confusion_matrix.png)
+The full evaluation used the best checkpoint from the completed baseline run on the 92 held-out test images and their 277 ground-truth boxes. The checkpoint SHA-256 is 1d2ecb82b179856348d2f8460441694b0a8045557e24d0cef03c572cb95ab312. [Training curves](models/baseline/baseline/results.png) · [Per-class test results](outputs/reports/baseline-test/per_class.csv) · [Test confusion matrix](outputs/reports/baseline-test/confusion_matrix-local.png)
 
 ## Reviewed dataset comparison
 
